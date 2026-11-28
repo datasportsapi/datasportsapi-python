@@ -1884,7 +1884,7 @@ class RaceSession(TypedDict):
 
 
 class RaceSessionPart(TypedDict):
-    """One segment of a session, listed in run order: a round of a knock-out qualifying (Q1–Q3 in Formula 1, Q1 / Q2 in MotoGP), or the one part of a Formula 1 practice — while the practice runs, its live timing sits in that part’s table, while the practice’s own table is just the entry list."""
+    """One segment of a session, listed in run order: a round of a knock-out qualifying (Q1–Q3 in Formula 1, Q1 / Q2 in MotoGP), or the one part of a Formula 1 practice. Until the session ends, the source keeps nothing but the entry list as the session’s own table, so /v2/races/{id}/results?session= hands back the live order of the part now running in its place."""
     id: int
     name: str
     status: StatusType | None
@@ -3228,7 +3228,7 @@ class TennisGameScore(TypedDict):
 
 
 class TimelineEvent(TypedDict):
-    """One entry of a match timeline in basketball, ice hockey or darts, since 2026-11-23 football and tennis, since 2026-11-24 table tennis and American football, and since 2026-11-27 baseball: shots with where they were taken, saves, penalties, goals, set pieces and periods, and in darts each dart and each visit. Live since 2026-11-13, roughly 5 seconds after the moment (football and tennis about 1–2 seconds; also pushed as timelineEvent frames on tracking:{id}); the source can still revise or withdraw an event afterwards. Events the source withdrew are not included. Football and tennis timelines exist only for matches captured live."""
+    """One entry of a match timeline in basketball, ice hockey or darts, since 2026-11-23 football and tennis, since 2026-11-24 table tennis and American football, and since 2026-11-27 baseball: shots with where they were taken, saves, penalties, goals, set pieces and periods, and in darts each dart and each visit. Live since 2026-11-13, roughly 5 seconds after the moment (football and tennis about 1–2 seconds; also pushed as timelineEvent frames on tracking:{id}); the source can still revise or withdraw an event afterwards. Events the source withdrew are not included, and since 2026-11-28 neither is a football goal that VAR ruled out, even though the source still lists it. Football and tennis timelines exist only for matches captured live."""
     key: str
     type: str
     name: str | None
@@ -3470,7 +3470,7 @@ class WsRaceSessions(TypedDict):
 
 
 class WsRaceResults(TypedDict):
-    """On race:{id}: the classification of a session has changed — the running session, or one of its parts (each part gets its own frames). The server checks every 2 s while the session is running (since 2026-11-22; every 10 s before) and then, for 30 minutes after it ends, every 60 s, because the source adds the winner’s time and the fastest lap only minutes after the flag. A frame is sent only when something differs."""
+    """On race:{id}: the classification of a session has changed — the running session, or one of its parts (each part gets its own frames, and since 2026-11-28 each is followed at once by a frame for the session as a whole, carrying the running part’s live order; every frame’s results are what GET /v2/races/{id}/results?session= returns for that id). The server checks every 2 s while the session is running (since 2026-11-22; every 10 s before) and then, for 30 minutes after it ends, every 60 s, because the source adds the winner’s time and the fastest lap only minutes after the flag. A frame is sent only when something differs."""
     type: Literal["raceResults"]
     channel: str
     seq: int
@@ -3637,7 +3637,7 @@ FightCardSection: TypeAlias = Literal["mainCard", "prelims", "earlyPrelims", "ot
 
 
 # American football: what type of play the ball is spotted for.
-DownPlayType: TypeAlias = Literal["scrimmage", "kickoff", "conversion", "other"]
+DownPlayType: TypeAlias = Literal["scrimmage", "kickoff", "conversion", "freeKick", "other"]
 
 
 # What happened at a live-wire moment. Each moment has exactly one kind: the first that fits, in the order score, redCard, finished, break, kickoff, period.
