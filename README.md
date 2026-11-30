@@ -169,7 +169,7 @@ ticket's `AuthenticationError` / `PermissionDeniedError`) and the stream is over
 ## Help
 
 Questions, ideas and what you built: the [developer Discord](https://datasportsapi.com/discord) (#python), or
-[hello@datasportsapi.com](mailto:hello@datasportsapi.com). Guide: https://datasportsapi.com/sdks/python/
+[info@datasportsapi.com](mailto:info@datasportsapi.com). Guide: https://datasportsapi.com/sdks/python/
 
 ## License
 
