@@ -28,6 +28,7 @@ class Fixture(TypedDict):
     levels: list[FixtureLevel]
     tier: Literal["lower"] | None
     group: str | None
+    stale: bool
     stage: str | None
     home: TeamRef | None
     away: TeamRef | None
@@ -59,6 +60,8 @@ class Fixture(TypedDict):
     toss: CricketToss | None
     umpires: list[str] | None
     tvUmpire: str | None
+    currentBatterId: int | None
+    currentBowlerId: int | None
     previousLegFixtureId: int | None
     parentFixtureId: int | None
     matchesInTie: int | None
@@ -72,7 +75,6 @@ class Fixture(TypedDict):
     varCheck: VarCheck | None
     bonus: BasketballBonus | None
     finalResultOnly: bool
-    stale: bool
     awarded: bool | None
     durations: Durations | None
     awayFirst: bool | None
@@ -83,8 +85,6 @@ class Fixture(TypedDict):
     xgAvailable: bool | None
     playerStatisticsAvailable: bool | None
     playerHeatmapAvailable: bool | None
-    currentBatterId: int | None
-    currentBowlerId: int | None
 
 
 class FixtureSummary(TypedDict):
@@ -150,6 +150,8 @@ class CricketInnings(TypedDict):
     overs: float | None
     runRate: float | None
     targetRunRate: float | None
+    target: int | None
+    requiredRunRate: float | None
 
 
 class Clock(TypedDict):
@@ -233,6 +235,12 @@ class FixturePatch(TypedDict, total=False):
     awayMembers: list[TeamRef] | None
     lineupsAvailable: bool | None
     lineupsConfirmed: bool | None
+    finalResultOnly: bool
+    xgAvailable: bool | None
+    playerStatisticsAvailable: bool | None
+    playerHeatmapAvailable: bool | None
+    currentBatterId: int | None
+    currentBowlerId: int | None
 
 
 class FixturePatchStatus(TypedDict, total=False):
@@ -321,9 +329,9 @@ class TeamDetail(TypedDict):
     sport: str | None
     country: Country | None
     venue: Venue | None
+    colors: TeamDetailColors | None
     members: list[TeamRef] | None
     fullName: str | None
-    colors: TeamDetailColors | None
     gender: TeamGender | None
     national: bool | None
     kind: TeamKind | None
@@ -332,8 +340,8 @@ class TeamDetail(TypedDict):
     record: FighterRecord | None
     foundedOn: str | None
     motorsport: MotorsportInfo | None
-    currentTeam: TeamRef | None
     activePeriods: list[ActivePeriod]
+    currentTeam: TeamRef | None
 
 
 class TeamDetailColors(TypedDict):
@@ -350,14 +358,15 @@ class Person(TypedDict):
     reachCm: int | None
     nickname: str | None
     weightClass: str | None
+    fightingStyle: str | None
     birthplace: str | None
     residence: str | None
     handedness: Handedness | None
     turnedPro: int | None
     prizeMoneySeason: Money | None
     prizeMoneyCareer: Money | None
-    fightingStyle: str | None
     underage: bool | None
+    currentLeagueSince: str | None
 
 
 class LeagueRef(TypedDict):
@@ -444,6 +453,13 @@ class Player(TypedDict):
     jerseyNumber: str | None
     heightCm: int | None
     preferredFoot: Literal["left", "right", "both"] | None
+    battingHand: Literal["left", "right", "switch"] | None
+    throwingHand: Literal["left", "right"] | None
+    weightKg: float | None
+    deceased: bool | None
+    birthPlace: str | None
+    salary: Money | None
+    bowlingStyle: str | None
     dateOfBirth: str | None
     country: Country | None
     marketValue: Money | None
@@ -454,13 +470,6 @@ class Player(TypedDict):
     suspensions: list[Suspension]
     primaryPosition: PrimaryPosition | None
     team: TeamRef | None
-    battingHand: Literal["left", "right", "switch"] | None
-    throwingHand: Literal["left", "right"] | None
-    bowlingStyle: str | None
-    weightKg: float | None
-    birthPlace: str | None
-    salary: Money | None
-    deceased: bool | None
 
 
 class Injury(TypedDict):
@@ -487,6 +496,13 @@ class SquadPlayer(TypedDict):
     jerseyNumber: str | None
     heightCm: int | None
     preferredFoot: Literal["left", "right", "both"] | None
+    battingHand: Literal["left", "right", "switch"] | None
+    throwingHand: Literal["left", "right"] | None
+    weightKg: float | None
+    deceased: bool | None
+    birthPlace: str | None
+    salary: Money | None
+    bowlingStyle: str | None
     dateOfBirth: str | None
     country: Country | None
     marketValue: Money | None
@@ -496,13 +512,6 @@ class SquadPlayer(TypedDict):
     detailedPositions: list[DetailedPosition]
     suspensions: list[Suspension]
     primaryPosition: PrimaryPosition | None
-    battingHand: Literal["left", "right", "switch"] | None
-    throwingHand: Literal["left", "right"] | None
-    bowlingStyle: str | None
-    weightKg: float | None
-    birthPlace: str | None
-    salary: Money | None
-    deceased: bool | None
     previousTeam: TeamRef | None
     joinedOn: str | None
     club: TeamRef | None
@@ -581,9 +590,9 @@ class LineupPlayer(TypedDict):
     ratingVersions: LineupPlayerRatingVersions | None
     star: Literal[1, 2, 3] | None
     battingOrder: int | None
-    statistics: dict[str, float] | None
     baseballRoles: list[BaseballRole]
     entrySequence: int | None
+    statistics: dict[str, float] | None
 
 
 class LineupPlayerRatingVersions(TypedDict):
@@ -946,6 +955,7 @@ class InningsBalls(TypedDict):
     """Ball-by-ball record of a single cricket innings."""
     inning: PeriodKey
     battingSide: Side | None
+    sideInning: PeriodKey | None
     overs: list[Over]
 
 
@@ -1077,7 +1087,7 @@ class DragonsByType(TypedDict):
 
 
 class DownAndDistance(TypedDict):
-    """American football: current down, distance and field position as tracked by the source (available since 2026-11-09). The live feed pushes an update after every play; fields not included in an update keep their previous value."""
+    """American football: current down, distance and field position as tracked by the source (available since 2026-11-09). The live feed pushes an update after every play; fields not included in an update keep their previous value. Between plays and through a goal-to-go series the source leaves the down blank; the object then stays, with possession (and goalToGo) filled and the other fields null (since 2026-12-01)."""
     down: int | None
     yardsToGo: int | None
     possession: Side | None
@@ -1348,6 +1358,7 @@ class ScorecardInnings(TypedDict):
     """One cricket innings: totals, the batting card and the bowling card, falls of wicket and partnerships."""
     inning: PeriodKey
     battingSide: Side | None
+    sideInning: PeriodKey | None
     battingTeam: TeamRef | None
     bowlingTeam: TeamRef | None
     runs: int | None
@@ -1507,19 +1518,19 @@ class SearchResult(TypedDict):
     name: str
     slug: str | None
     sport: str | None
-    country: Country | None
-    category: str | None
     gender: TeamGender | None
-    national: bool | None
     image: str | None
     team: TeamRef | None
+    fixture: SearchFixture | None
+    venue: Venue | None
+    race: SearchRace | None
+    country: Country | None
+    category: str | None
+    national: bool | None
     position: Position | None
     positionCode: str | None
     retired: bool | None
     deceased: bool | None
-    fixture: SearchFixture | None
-    venue: Venue | None
-    race: SearchRace | None
 
 
 class SearchFixture(TypedDict):
@@ -1667,6 +1678,7 @@ class PlayerFixture(TypedDict):
     levels: list[FixtureLevel]
     tier: Literal["lower"] | None
     group: str | None
+    stale: bool
     stage: str | None
     home: TeamRef | None
     away: TeamRef | None
@@ -1698,6 +1710,8 @@ class PlayerFixture(TypedDict):
     toss: CricketToss | None
     umpires: list[str] | None
     tvUmpire: str | None
+    currentBatterId: int | None
+    currentBowlerId: int | None
     previousLegFixtureId: int | None
     parentFixtureId: int | None
     matchesInTie: int | None
@@ -1711,7 +1725,6 @@ class PlayerFixture(TypedDict):
     varCheck: VarCheck | None
     bonus: BasketballBonus | None
     finalResultOnly: bool
-    stale: bool
     awarded: bool | None
     durations: Durations | None
     awayFirst: bool | None
@@ -1722,8 +1735,6 @@ class PlayerFixture(TypedDict):
     xgAvailable: bool | None
     playerStatisticsAvailable: bool | None
     playerHeatmapAvailable: bool | None
-    currentBatterId: int | None
-    currentBowlerId: int | None
     playerMatch: PlayerMatch | None
 
 
@@ -1940,6 +1951,7 @@ class CyclingStanding(TypedDict):
     mountainsPoints: float | None
     youngRiderPosition: int | None
     youngRiderTimeMs: int | None
+    youngRiderGapMs: int | None
 
 
 class SeriesStandingsRow(TypedDict):
@@ -2038,6 +2050,16 @@ class BallOn(TypedDict):
     yardLine: int
 
 
+class InningsChange(TypedDict):
+    """One innings of a `points` frame: the overs from its earliest changed over to the latest."""
+    inning: PeriodKey
+    battingSide: Side | None
+    sideInning: PeriodKey | None
+    start: int
+    total: int
+    overs: list[Over]
+
+
 class LeagueDetail(TypedDict):
     """Full league profile from /v2/leagues/{id}: everything in LeagueRef, plus the league’s level, current champion, record title-holders and the divisions directly above and below. Host countries are given per season (/v2/leagues/{id}/seasons/{seasonId})."""
     id: int
@@ -2056,11 +2078,11 @@ class LeagueDetail(TypedDict):
     mostTitlesTeams: list[TeamRef]
     upperDivisions: list[LeagueRef]
     lowerDivisions: list[LeagueRef]
+    relatedLeagues: list[LeagueRef]
     currentSeasonStart: str | None
     currentSeasonEnd: str | None
     surface: Surface | None
     bestOf: int | None
-    relatedLeagues: list[LeagueRef]
     chairman: str | None
     owner: str | None
     foundedYear: int | None
@@ -2074,14 +2096,14 @@ class RefereeProfile(TypedDict):
     name: str
     slug: str | None
     country: Country | None
-    dateOfBirth: str | None
-    firstLeagueDebut: str | None
     games: int | None
     yellowCards: int | None
     redCards: int | None
     yellowRedCards: int | None
     image: str | None
     sport: str | None
+    dateOfBirth: str | None
+    firstLeagueDebut: str | None
     competitions: list[RefereeCompetition]
 
 
@@ -2107,8 +2129,8 @@ class ManagerProfile(TypedDict):
     dateOfBirth: str | None
     preferredFormation: str | None
     team: TeamRef | None
-    formerPlayer: PlayerRef | None
     career: ManagerRecord | None
+    formerPlayer: PlayerRef | None
     stints: list[ManagerStint]
 
 
@@ -3425,6 +3447,17 @@ class WsPlayByPlay(TypedDict):
     drives: list[PlayByPlayDrive]
 
 
+class WsPoints(TypedDict):
+    """On fixture:{id} channels, while a cricket match is live: balls were added to an innings, in the form GET /v2/fixtures/{id}/points returns them. The server reads the list whenever the live score of an innings changes (runs, wickets or overs), a second time 3 s on if the ball has not reached the source’s list, every 10 s while at least one client is subscribed, and a last time after the finish. A frame is sent only when an over changed, and it starts at that over. Open to the plans that can call REST /points (Pro and up), on a fixture channel that itself needs Business or Enterprise. For the state before the first frame, call GET /v2/fixtures/{id}/points. Available since 2026-12-01."""
+    type: Literal["points"]
+    channel: str
+    seq: int
+    ts: int
+    id: int
+    sport: str
+    innings: list[InningsChange]
+
+
 class WsMomentum(TypedDict):
     """On fixture:{id} channels for football fixtures in play: the momentum graph has changed. The frame holds the complete object as returned by GET /v2/fixtures/{id}/momentum; with one point per minute, expect roughly one frame a minute. While anyone is subscribed the server checks every 10 s (since 2026-11-20), and once more after full time, and only sends a frame if something changed."""
     type: Literal["momentum"]
@@ -3813,7 +3846,7 @@ PrimaryPosition: TypeAlias = Literal["pointGuard", "shootingGuard", "smallForwar
 
 
 # The effect an ongoing injury has on selection.
-InjuryStatus: TypeAlias = Literal["out", "outForSeason", "dayToDay", "doubtful", "injuredReserve", "other"]
+InjuryStatus: TypeAlias = Literal["out", "outForSeason", "injuredReserve", "dayToDay", "doubtful", "other"]
 
 
 # The slot a player holds on a team’s depth chart: in ice hockey a place on a forward line, a defence pair, the goalie order or a power-play unit; in baseball (since 2026-11-23) the rotation, the bullpen, the closer or a fielding position.
@@ -4357,6 +4390,31 @@ class FixturesShotmapMeta(TypedDict, total=False):
 class FixturesFormResponse(TypedDict):
     """The answer of GET /v2/fixtures/{id}/form."""
     data: PregameForm
+
+
+class _FixturesStandingsResponseRequired(TypedDict):
+    data: list[StandingsRow]
+
+
+class FixturesStandingsResponse(_FixturesStandingsResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/standings."""
+    meta: FixturesStandingsMeta
+
+
+class FixturesStandingsMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/standings: fixture, league, season, type, source (upstream or computed, as on the league table), group (name of the table), groupCount (number of tables in the season), matchedBy (only, stage, teams, team or primary), count (number of rows), overall, tieBreakRule, scoreUnit."""
+    fixture: int
+    league: int
+    season: int
+    type: str
+    source: str
+    group: str | None
+    groupCount: int
+    matchedBy: str | None
+    count: int
+    overall: bool
+    tieBreakRule: str | None
+    scoreUnit: str | None
 
 
 class FixturesTeamFormResponse(TypedDict):
