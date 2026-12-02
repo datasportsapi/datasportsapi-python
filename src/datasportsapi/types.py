@@ -681,6 +681,7 @@ class Incident(TypedDict):
     awayScore: float | None
     text: str | None
     reason: str | None
+    live: bool
     rescinded: bool | None
     confirmed: bool | None
     shootoutSequence: int | None
@@ -724,7 +725,7 @@ class PitchSpot(TypedDict):
 
 
 class H2H(TypedDict):
-    """The record of the two teams against each other; the endpoint answers null when there is none."""
+    """The record of the two teams against each other, counted over their ten most recent finished meetings that had a result (this fixture joins them once it is over); the endpoint answers null when there is none. The counts are the source’s own unless they disagree with the meetings /v2/fixtures/{id}/h2h/fixtures returns, in which case they are worked out from those meetings."""
     homeWins: int
     awayWins: int
     draws: int
@@ -2502,6 +2503,13 @@ class PlayerYearEntry(TypedDict):
     missingReason: PlayerMissingReason | None
 
 
+class CareerRecord(TypedDict):
+    """The results of a player’s team in the games he took part in, for one row of his career table (as the source’s career table counts them)."""
+    wins: int
+    draws: int
+    losses: int
+
+
 class PlayerCareerSeason(TypedDict):
     """One row of a player’s career table: their statistics for a single competition, season and type."""
     league: LeagueRef
@@ -2509,6 +2517,7 @@ class PlayerCareerSeason(TypedDict):
     team: TeamRef | None
     type: SeasonStatsType
     statistics: dict[str, float]
+    record: CareerRecord | None
 
 
 class TeamRanking(TypedDict):
@@ -3682,7 +3691,7 @@ LiveWireKind: TypeAlias = Literal["score", "redCard", "kickoff", "period", "brea
 
 
 # Where a player plays, defined per sport; `positionCode` keeps the source’s letter code.
-Position: TypeAlias = Literal["goalkeeper", "defender", "midfielder", "forward", "guard", "center", "guardForward", "forwardCenter", "goalie", "defenseman", "leftWing", "rightWing", "leftBack", "rightBack", "centreBack", "pivot", "quarterback", "runningBack", "wideReceiver", "tightEnd", "offensiveLineman", "offensiveTackle", "offensiveGuard", "defensiveTackle", "defensiveEnd", "defensiveLineman", "linebacker", "cornerback", "safety", "defensiveBack", "kicker", "punter", "longSnapper", "pitcher", "startingPitcher", "reliefPitcher", "catcher", "firstBase", "secondBase", "thirdBase", "shortstop", "leftField", "centerField", "rightField", "infielder", "outfielder", "designatedHitter", "batter", "bowler", "allRounder", "wicketKeeper", "back", "outsideHitter", "opposite", "middleBlocker", "setter", "libero", "top", "jungle", "mid", "bot", "support", "other"]
+Position: TypeAlias = Literal["goalkeeper", "defender", "midfielder", "forward", "guard", "center", "guardForward", "forwardCenter", "goalie", "defenseman", "leftWing", "rightWing", "leftBack", "rightBack", "centreBack", "pivot", "quarterback", "runningBack", "wideReceiver", "tightEnd", "offensiveLineman", "offensiveTackle", "offensiveGuard", "defensiveTackle", "defensiveEnd", "defensiveLineman", "linebacker", "cornerback", "safety", "defensiveBack", "kicker", "punter", "longSnapper", "pitcher", "startingPitcher", "reliefPitcher", "catcher", "firstBase", "secondBase", "thirdBase", "shortstop", "leftField", "centerField", "rightField", "infielder", "outfielder", "designatedHitter", "batter", "bowler", "allRounder", "wicketKeeper", "back", "outsideHitter", "opposite", "middleBlocker", "setter", "libero", "top", "jungle", "mid", "bot", "support", "carry", "offlane", "softSupport", "hardSupport", "other"]
 
 
 # Tells whether an absent player is definitely out or only doubtful.
