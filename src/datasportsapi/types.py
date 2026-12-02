@@ -152,6 +152,7 @@ class CricketInnings(TypedDict):
     targetRunRate: float | None
     target: int | None
     requiredRunRate: float | None
+    superOver: bool
 
 
 class Clock(TypedDict):
@@ -956,6 +957,7 @@ class InningsBalls(TypedDict):
     inning: PeriodKey
     battingSide: Side | None
     sideInning: PeriodKey | None
+    superOver: bool
     overs: list[Over]
 
 
@@ -1359,6 +1361,7 @@ class ScorecardInnings(TypedDict):
     inning: PeriodKey
     battingSide: Side | None
     sideInning: PeriodKey | None
+    superOver: bool
     battingTeam: TeamRef | None
     bowlingTeam: TeamRef | None
     runs: int | None
@@ -2055,6 +2058,7 @@ class InningsChange(TypedDict):
     inning: PeriodKey
     battingSide: Side | None
     sideInning: PeriodKey | None
+    superOver: bool
     start: int
     total: int
     overs: list[Over]
@@ -3638,7 +3642,7 @@ StatusPhase: TypeAlias = Literal["notstarted", "delayed", "inprogress", "break",
 
 
 # The way a completed match was settled.
-FinishType: TypeAlias = Literal["regular", "overtime", "penalties", "goldenSet", "walkover", "retired", "defaulted"]
+FinishType: TypeAlias = Literal["regular", "overtime", "penalties", "goldenSet", "superOver", "walkover", "retired", "defaulted"]
 
 
 # A level our data source assigns to a fixture’s competition (Fixture.levels).
