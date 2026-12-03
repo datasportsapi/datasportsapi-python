@@ -76,6 +76,7 @@ class Fixture(TypedDict):
     bonus: BasketballBonus | None
     finalResultOnly: bool
     awarded: bool | None
+    unofficial: bool | None
     durations: Durations | None
     awayFirst: bool | None
     addedTime: dict[str, float] | None
@@ -582,6 +583,7 @@ class LineupPlayer(TypedDict):
     jerseyNumber: str | None
     substitute: bool
     captain: bool
+    inPlay: bool | None
     heightCm: int | None
     dateOfBirth: str | None
     country: Country | None
@@ -991,6 +993,7 @@ class Ball(TypedDict):
 class CricketShot(TypedDict):
     """Direction and distance of a cricket shot, forming one line on the wagon wheel."""
     zone: CricketShotZone | None
+    shotType: CricketShotType | None
     angle: int | None
     distance: int | None
 
@@ -1459,6 +1462,7 @@ class StandingsRow(TypedDict):
     scoresAgainst: float | None
     scoreDifference: float | None
     points: float | None
+    displayPoints: float | None
     winPercentage: float | None
     secondaryScoresFor: float | None
     secondaryScoresAgainst: float | None
@@ -1580,6 +1584,22 @@ class DraftRound(TypedDict):
     """A single round of a league draft, as returned by GET /v2/leagues/{id}/draft. Available since 2026-11-09."""
     picks: list[DraftPick]
     teamsWithoutPick: list[TeamRef]
+
+
+class DraftEdition(TypedDict):
+    """A single draft held by a league: the year, the rounds, how far it has got and when it ran."""
+    year: int
+    rounds: list[int]
+    status: DraftStatus | None
+    lotteryComplete: bool | None
+    startDate: str | None
+    endDate: str | None
+
+
+class DraftInfo(TypedDict):
+    """The draft behind a league season, as returned by GET /v2/leagues/{id}/draft/info: which one it is and its rounds, so reading the full draft takes one GET /v2/leagues/{id}/draft per round. Available since 2026-12-03."""
+    hasLottery: bool | None
+    previousDraft: DraftEdition | None
 
 
 class DraftPick(TypedDict):
@@ -1730,6 +1750,7 @@ class PlayerFixture(TypedDict):
     bonus: BasketballBonus | None
     finalResultOnly: bool
     awarded: bool | None
+    unofficial: bool | None
     durations: Durations | None
     awayFirst: bool | None
     addedTime: dict[str, float] | None
@@ -2088,6 +2109,8 @@ class LeagueDetail(TypedDict):
     currentSeasonEnd: str | None
     surface: Surface | None
     bestOf: int | None
+    tennisPoints: int | None
+    groupLabel: str | None
     chairman: str | None
     owner: str | None
     foundedYear: int | None
@@ -2999,6 +3022,16 @@ class RaceCalendarDay(TypedDict):
     raceIds: list[int]
 
 
+class CalendarTournament(TypedDict):
+    """A tournament in the month calendar of a tennis tour (GET /v2/calendar). Available since 2026-12-03."""
+    league: LeagueRef
+    season: Season | None
+    startDate: str | None
+    endDate: str | None
+    surface: Surface | None
+    tennisPoints: int | None
+
+
 _SuspensionRequired = TypedDict("_SuspensionRequired", {"reason": "str", "matches": "int | None", "league": "LeagueRef | None", "from": "str | None", "until": "str | None"})
 class Suspension(_SuspensionRequired):
     """A ban a player is serving in one competition."""
@@ -3810,6 +3843,10 @@ Dismissal: TypeAlias = Literal["caught", "caughtAndBowled", "bowled", "lbw", "ru
 CricketShotZone: TypeAlias = Literal["squareLeg", "fineLeg", "behindWicket", "thirdMan", "point", "coverPoint", "cover", "longOff", "straight", "longOn", "midWicket", "other"]
 
 
+# Cricket: the stroke after which the source names a wagon-wheel sector, one per sector.
+CricketShotType: TypeAlias = Literal["hook", "legGlance", "glance", "lateCut", "squareCut", "cut", "coverDrive", "offDrive", "straightDrive", "onDrive", "pull", "other"]
+
+
 # Where a baseball umpire is stationed.
 UmpirePosition: TypeAlias = Literal["homePlate", "firstBase", "secondBase", "thirdBase", "leftField", "rightField", "other"]
 
@@ -3862,8 +3899,8 @@ PrimaryPosition: TypeAlias = Literal["pointGuard", "shootingGuard", "smallForwar
 InjuryStatus: TypeAlias = Literal["out", "outForSeason", "injuredReserve", "dayToDay", "doubtful", "other"]
 
 
-# The slot a player holds on a team’s depth chart: in ice hockey a place on a forward line, a defence pair, the goalie order or a power-play unit; in baseball (since 2026-11-23) the rotation, the bullpen, the closer or a fielding position.
-DepthChartPosition: TypeAlias = Literal["leftWing", "center", "rightWing", "leftDefense", "rightDefense", "goalie", "powerPlay1", "powerPlay2", "startingPitcher", "bullpen", "closer", "catcher", "firstBase", "secondBase", "thirdBase", "shortstop", "leftField", "centerField", "rightField", "designatedHitter", "other"]
+# The slot a player holds on a team’s depth chart: in ice hockey a place on a forward line, a defence pair, the goalie order or a power-play unit; in baseball (since 2026-11-23) the rotation, the bullpen, the closer or a fielding position; in basketball (since 2026-12-03) one of the five positions.
+DepthChartPosition: TypeAlias = Literal["leftWing", "center", "rightWing", "leftDefense", "rightDefense", "goalie", "powerPlay1", "powerPlay2", "startingPitcher", "bullpen", "closer", "catcher", "firstBase", "secondBase", "thirdBase", "shortstop", "leftField", "centerField", "rightField", "designatedHitter", "pointGuard", "shootingGuard", "smallForward", "powerForward", "other"]
 
 
 # The nature of a player move.
@@ -3900,6 +3937,10 @@ PlayerCharacteristic: TypeAlias = Literal["anchorPlay", "penaltyTaking", "direct
 
 # The set of matches season statistics are based on. If you omit `type`, the endpoints fall back to the first type listed for the season (`overall`, otherwise `regularSeason`).
 SeasonStatsType: TypeAlias = Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw"]
+
+
+# How far a draft has got.
+DraftStatus: TypeAlias = Literal["closed", "other"]
 
 
 # The proposition a betting market offers prices on.
@@ -5465,6 +5506,20 @@ class LeaguesDraftMeta(TypedDict, total=False):
     count: int
 
 
+class _LeaguesDraftInfoResponseRequired(TypedDict):
+    data: DraftInfo
+
+
+class LeaguesDraftInfoResponse(_LeaguesDraftInfoResponseRequired, total=False):
+    """The answer of GET /v2/leagues/{id}/draft/info."""
+    meta: LeaguesDraftInfoMeta
+
+
+class LeaguesDraftInfoMeta(TypedDict, total=False):
+    """meta of GET /v2/leagues/{id}/draft/info: season."""
+    season: int
+
+
 class _LeaguesTransfersResponseRequired(TypedDict):
     data: list[Transfer]
 
@@ -5796,6 +5851,22 @@ class CategoriesListMeta(TypedDict, total=False):
     """meta of GET /v2/categories: sport, kind (fixtures | races — the same value /v2/sports gives), count."""
     sport: str
     kind: SportKind
+    count: int
+
+
+class _CategoriesCalendarResponseRequired(TypedDict):
+    data: list[CalendarTournament]
+
+
+class CategoriesCalendarResponse(_CategoriesCalendarResponseRequired, total=False):
+    """The answer of GET /v2/calendar."""
+    meta: CategoriesCalendarMeta
+
+
+class CategoriesCalendarMeta(TypedDict, total=False):
+    """meta of GET /v2/calendar: category, month, count."""
+    category: int
+    month: str
     count: int
 
 

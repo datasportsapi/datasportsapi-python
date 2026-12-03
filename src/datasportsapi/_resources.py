@@ -47,7 +47,7 @@ class SportsResource(_Resource):
 
 
 class LivescoresResource(_Resource):
-    """Live scores. Fixtures that are in play right now. If you are building a live feature, the WebSocket is the better fit: it delivers the same objects and then pushes deltas.
+    """Live scores. Fixtures that are in play right now. If you are building a live feature, the WebSocket is the better fit: it delivers the same objects and then pushes deltas. How each sport's score and clock arrive on the board, and what every plan allows, are laid out on the [live scores API](https://datasportsapi.com/live-scores-api/) page.
     """
 
     def list(self, *, sport: Literal["football", "tennis", "basketball", "ice-hockey", "esports", "volleyball", "handball", "baseball", "american-football", "rugby", "cricket", "mma", "table-tennis", "darts", "snooker", "futsal", "badminton", "waterpolo", "cycling", "motorsport", "minifootball", "floorball", "bandy", "padel", "aussie-rules"] | None = None, finished: int | None = None) -> t.LivescoresListResponse:
@@ -987,6 +987,14 @@ class LeaguesResource(_Resource):
         """
         return self._client._request("GET", f"/v2/leagues/{_p(id)}/draft", {"year": year, "round": round}, None)
 
+    def draft_info(self, id: int | str, *, season: int) -> t.LeaguesDraftInfoResponse:
+        """Draft overview.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/leagues/draft-info/
+        """
+        return self._client._request("GET", f"/v2/leagues/{_p(id)}/draft/info", {"season": season}, None)
+
     def transfers(self, id: int | str, *, page: int | None = None) -> t.LeaguesTransfersResponse:
         """League transfers.
 
@@ -1228,6 +1236,14 @@ class CategoriesResource(_Resource):
         Docs: https://datasportsapi.com/docs/discovery/categories-list/
         """
         return self._client._request("GET", "/v2/categories", {"sport": sport}, None)
+
+    def calendar(self, *, category: int, month: str) -> t.CategoriesCalendarResponse:
+        """Tennis tour calendar.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/discovery/categories-calendar/
+        """
+        return self._client._request("GET", "/v2/calendar", {"category": category, "month": month}, None)
 
 
 class RacesResource(_Resource):
@@ -1506,7 +1522,7 @@ class SearchResource(_Resource):
 
 
 class OddsResource(_Resource):
-    """Odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints are part of the Pro, Business and Enterprise plans, the live channel of Business and Enterprise. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
+    """Odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
     """
 
     def list(self, *, sport: Literal["football", "tennis", "basketball", "ice-hockey", "esports", "volleyball", "handball", "baseball", "american-football", "rugby", "cricket", "mma", "table-tennis", "darts", "snooker", "futsal", "badminton", "waterpolo", "cycling", "motorsport", "minifootball", "floorball", "bandy", "padel", "aussie-rules"], date: str | None = None, tz: str | None = None) -> t.OddsListResponse:
@@ -1618,7 +1634,7 @@ class AsyncSportsResource(_Resource):
 
 
 class AsyncLivescoresResource(_Resource):
-    """Live scores. Fixtures that are in play right now. If you are building a live feature, the WebSocket is the better fit: it delivers the same objects and then pushes deltas.
+    """Live scores. Fixtures that are in play right now. If you are building a live feature, the WebSocket is the better fit: it delivers the same objects and then pushes deltas. How each sport's score and clock arrive on the board, and what every plan allows, are laid out on the [live scores API](https://datasportsapi.com/live-scores-api/) page.
 
     The asyncio twin: every method is awaited.
     """
@@ -2570,6 +2586,14 @@ class AsyncLeaguesResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/leagues/{_p(id)}/draft", {"year": year, "round": round}, None)
 
+    async def draft_info(self, id: int | str, *, season: int) -> t.LeaguesDraftInfoResponse:
+        """Draft overview.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/leagues/draft-info/
+        """
+        return await self._client._request("GET", f"/v2/leagues/{_p(id)}/draft/info", {"season": season}, None)
+
     async def transfers(self, id: int | str, *, page: int | None = None) -> t.LeaguesTransfersResponse:
         """League transfers.
 
@@ -2815,6 +2839,14 @@ class AsyncCategoriesResource(_Resource):
         Docs: https://datasportsapi.com/docs/discovery/categories-list/
         """
         return await self._client._request("GET", "/v2/categories", {"sport": sport}, None)
+
+    async def calendar(self, *, category: int, month: str) -> t.CategoriesCalendarResponse:
+        """Tennis tour calendar.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/discovery/categories-calendar/
+        """
+        return await self._client._request("GET", "/v2/calendar", {"category": category, "month": month}, None)
 
 
 class AsyncRacesResource(_Resource):
@@ -3107,7 +3139,7 @@ class AsyncSearchResource(_Resource):
 
 
 class AsyncOddsResource(_Resource):
-    """Odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints are part of the Pro, Business and Enterprise plans, the live channel of Business and Enterprise. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
+    """Odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
 
     The asyncio twin: every method is awaited.
     """
