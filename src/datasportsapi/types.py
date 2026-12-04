@@ -853,6 +853,19 @@ class MomentumGamesItem(TypedDict):
     breakOfServe: bool
 
 
+class WinProbability(TypedDict):
+    """The data source’s own estimate of how likely the home side is to win, one value per minute of the game clock; we add no model of ours. Filled for American football (NFL); every sport with a game clock is requested, and the list stays empty wherever the source keeps no curve."""
+    points: list[WinProbabilityPointsItem]
+    periodLengthMinutes: float | None
+    periodCount: int | None
+    overtimeLengthMinutes: float | None
+
+
+class WinProbabilityPointsItem(TypedDict):
+    minute: float
+    value: float
+
+
 class Shot(TypedDict):
     """A single shot attempt (football, ice hockey, basketball field goals). Lists run chronologically, oldest first, with shoot-out kicks at the end in kick order. Basketball is the exception: the source gives no timing, so one team’s shots (team=home|away) arrive in whatever order the source lists them, and side, outcome and position are the only fields filled."""
     side: Side | None
@@ -2041,6 +2054,10 @@ class PlayByPlayEntry(TypedDict):
     ballOn: BallOn | None
     playType: PlayKind | None
     yardsGained: int | None
+    atBatId: int | None
+    inningHalf: Literal["top", "bottom"] | None
+    scoringPlay: bool | None
+    notableActions: list[PlayByPlayNotableAction]
 
 
 class PlayByPlayDrive(TypedDict):
@@ -2064,6 +2081,13 @@ class PlayByPlayDrive(TypedDict):
     closestYardsToGoal: int | None
     scoring: bool
     extraPointsAttempted: int | None
+
+
+class PlayByPlayNotableAction(TypedDict):
+    """Baseball: something that happened inside an at-bat and that the source lists apart from the at-bat’s result, such as a stolen base or a substitution (PlayByPlayEntry.notableActions). Available since 2026-12-04."""
+    type: BaseballNotableAction
+    text: str
+    player: PlayerRef | None
 
 
 class CourtPosition(TypedDict):
@@ -3283,6 +3307,7 @@ class TrackedEvent(TypedDict):
     gameScore: TennisGameScore | None
     pointOutcome: str | None
     shots: int | None
+    violation: TennisViolation | None
 
 
 class TrackedPlayer(TypedDict):
@@ -3296,6 +3321,13 @@ class TennisGameScore(TypedDict):
     """The score within a tennis game after a point."""
     home: str
     away: str
+
+
+class TennisViolation(TypedDict):
+    """Tennis: the rule behind a violation or penalty row of the tracked play-by-play (TrackedEvent.violation). Available since 2026-12-04."""
+    kind: str | None
+    reason: str | None
+    sequence: int | None
 
 
 class TimelineEvent(TypedDict):
@@ -3983,7 +4015,7 @@ PlayerActionType: TypeAlias = Literal["pass", "cross", "dribble", "ballCarry", "
 
 
 # The event a play-by-play entry describes.
-PlayByPlayType: TypeAlias = Literal["matchStarted", "matchEnded", "endFirstHalf", "endSecondHalf", "periodStart", "periodEnd", "addedTime", "scoreChange", "shotSaved", "shotOffTarget", "shotBlocked", "post", "cornerKick", "freeKickWon", "freeKickLost", "offside", "yellowCard", "redCard", "substitution", "startDelay", "endDelay", "foul", "freeThrowMissed", "rebound", "possessionChange", "jumpBall", "lineupChange", "timeout", "stoppage", "review", "penaltyAwarded", "penaltyConceded", "penaltyScored", "penaltyMissed", "penaltySaved", "violation", "suspension", "varCancelledGoal", "playerRetired", "faceOff", "hit", "goalkeeperOut", "goalkeeperBack", "touchdown", "extraPoint", "fieldGoal", "fieldGoalMissed", "penalty", "bigPlay", "twoMinuteWarning", "interception", "turnoverOnDowns", "fourthDownConversion", "fumbleRecovery", "other"]
+PlayByPlayType: TypeAlias = Literal["matchStarted", "matchEnded", "endFirstHalf", "endSecondHalf", "periodStart", "periodEnd", "addedTime", "scoreChange", "shotSaved", "shotOffTarget", "shotBlocked", "post", "cornerKick", "freeKickWon", "freeKickLost", "offside", "yellowCard", "redCard", "substitution", "startDelay", "endDelay", "foul", "freeThrowMissed", "rebound", "possessionChange", "jumpBall", "lineupChange", "timeout", "stoppage", "review", "penaltyAwarded", "penaltyConceded", "penaltyScored", "penaltyMissed", "penaltySaved", "violation", "suspension", "varCancelledGoal", "playerRetired", "faceOff", "hit", "goalkeeperOut", "goalkeeperBack", "touchdown", "extraPoint", "fieldGoal", "fieldGoalMissed", "penalty", "bigPlay", "twoMinuteWarning", "interception", "turnoverOnDowns", "fourthDownConversion", "fumbleRecovery", "atBat", "halfInningPitcher", "other"]
 
 
 # What a scoring play counted as: the points of a basketball basket, or the kind of ice hockey goal.
@@ -4004,6 +4036,10 @@ PlayKind: TypeAlias = Literal["run", "pass", "other"]
 
 # American football: what started or finished a drive (PlayByPlayDrive.startReason, endReason). Since 2026-11-25.
 DriveReason: TypeAlias = Literal["kickoff", "touchdown", "fieldGoal", "missedFieldGoal", "blockedFieldGoal", "punt", "blockedPunt", "muffedPunt", "downs", "fumble", "interception", "safety", "endOfHalf", "endOfGame", "other"]
+
+
+# Baseball: the kind of action recorded inside an at-bat (PlayByPlayNotableAction.type). Since 2026-12-04.
+BaseballNotableAction: TypeAlias = Literal["steal", "lineupChange", "other"]
 
 
 # A ranking table available from DataSportsAPI; GET /v2/rankings returns the full list with names.
@@ -4431,6 +4467,16 @@ class FixturesBestPlayersResponse(TypedDict):
 class FixturesMomentumResponse(TypedDict):
     """The answer of GET /v2/fixtures/{id}/momentum."""
     data: Momentum
+
+
+class FixturesWinProbabilityResponse(TypedDict):
+    """The answer of GET /v2/fixtures/{id}/win-probability."""
+    data: WinProbability
+
+
+class FixturesWinProbabilitySourceResponse(TypedDict):
+    """The answer of GET /v2/fixtures/{id}/win-probability/source."""
+    data: WinProbability
 
 
 class _FixturesShotmapResponseRequired(TypedDict):

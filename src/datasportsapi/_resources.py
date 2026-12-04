@@ -219,6 +219,22 @@ class FixturesResource(_Resource):
         """
         return self._client._request("GET", f"/v2/fixtures/{_p(id)}/momentum", None, None)
 
+    def win_probability(self, id: int | str) -> t.FixturesWinProbabilityResponse:
+        """Win probability.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/win-probability/
+        """
+        return self._client._request("GET", f"/v2/fixtures/{_p(id)}/win-probability", None, None)
+
+    def win_probability_source(self, id: int | str) -> t.FixturesWinProbabilitySourceResponse:
+        """Win probability, old path.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/win-probability-source/
+        """
+        return self._client._request("GET", f"/v2/fixtures/{_p(id)}/win-probability/source", None, None)
+
     def shotmap(self, id: int | str, *, team: Literal["home", "away"] | None = None, player: str | None = None) -> t.FixturesShotmapResponse:
         """Shot map.
 
@@ -1809,6 +1825,22 @@ class AsyncFixturesResource(_Resource):
         Docs: https://datasportsapi.com/docs/fixtures/momentum/
         """
         return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/momentum", None, None)
+
+    async def win_probability(self, id: int | str) -> t.FixturesWinProbabilityResponse:
+        """Win probability.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/win-probability/
+        """
+        return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/win-probability", None, None)
+
+    async def win_probability_source(self, id: int | str) -> t.FixturesWinProbabilitySourceResponse:
+        """Win probability, old path.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/win-probability-source/
+        """
+        return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/win-probability/source", None, None)
 
     async def shotmap(self, id: int | str, *, team: Literal["home", "away"] | None = None, player: str | None = None) -> t.FixturesShotmapResponse:
         """Shot map.
