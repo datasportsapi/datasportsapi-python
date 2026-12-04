@@ -126,6 +126,7 @@ class Status(TypedDict):
     description: str | None
     period: PeriodKey | None
     finish: FinishType | None
+    reason: str | None
 
 
 class ScoreSide(TypedDict):
@@ -246,13 +247,14 @@ class FixturePatch(TypedDict, total=False):
 
 
 class FixturePatchStatus(TypedDict, total=False):
-    """Status fields that were modified. A status change always repeats type, phase and finish, plus period when it is known."""
+    """Status fields that were modified. A status change always repeats type, phase and finish, plus period when it is known. Since 2026-12-04 it includes reason whenever the source provides one; when a later status code leaves the old reason behind, reason arrives as null."""
     type: StatusType
     phase: StatusPhase
     code: int | None
     description: str | None
     period: PeriodKey | None
     finish: FinishType | None
+    reason: str | None
 
 
 class FixturePatchClock(TypedDict, total=False):
@@ -828,7 +830,8 @@ class RankedBestPlayer(TypedDict):
 
 
 class Momentum(TypedDict):
-    """Values for drawing a momentum chart: one per game in tennis, one per minute in football, basketball, handball, ice hockey and the like."""
+    """Values for drawing a momentum chart, one per minute or, in tennis, one per game; `kind` tells you whether they track attacking pressure (football, ice hockey), the running score margin (basketball, handball, American football, Australian rules) or how each game went (tennis)."""
+    kind: MomentumKind
     points: list[MomentumPointsItem]
     periodLengthMinutes: float | None
     periodCount: int | None
@@ -3480,7 +3483,7 @@ class WsLineups(TypedDict):
 
 
 class WsPlayByPlay(TypedDict):
-    """On fixture:{id} channels, while a football, basketball or American football (since 2026-11-25) match is live: lines were added to or edited in the play-by-play text from our data source. While at least one client is subscribed the server re-reads REST every 10 s (every 20 s before 2026-11-18; the source’s own page updates every 15–20 s), and once more after full time. A frame is sent only when the list differs, and it starts at the first entry that changed. For the state before the first frame, call GET /v2/fixtures/{id}/play-by-play."""
+    """On fixture:{id} channels, while a football, basketball or American football (since 2026-11-25) match is live: lines were added to or edited in the play-by-play text from our data source. While at least one client is subscribed the server re-reads REST every 10 s (every 20 s before 2026-11-18; the source’s own page updates every 15–20 s), and once more after full time. A frame is sent only when the list differs, and it starts at the first entry that changed. In American football each play is also pushed the moment the source’s play tracker reports it, within about a second, well before the commentary lists it (roughly 50 s later). An early entry like that leaves down, yardsToGo, goalToGo, ballOn and drive null, while its text, clock, type, side and possession are filled in; when the commentary lists the play, the entry is replaced in the same place in the list. GET /v2/fixtures/{id}/play-by-play returns the commentary only, so a frame’s `total` can run ahead of it by those early plays. For the state before the first frame, call GET /v2/fixtures/{id}/play-by-play."""
     type: Literal["playByPlay"]
     channel: str
     seq: int
@@ -3777,6 +3780,10 @@ BestPlayerLabel: TypeAlias = Literal["rating", "points", "goals", "yards", "othe
 
 # Baseball: the reason a top performer was selected.
 BestPlayerRole: TypeAlias = Literal["pitcher", "batter"]
+
+
+# What the values of a momentum series stand for; fixed per sport.
+MomentumKind: TypeAlias = Literal["pressure", "scoreDifference", "gameDominance", "unverified"]
 
 
 # A part a baseball player took in a game (LineupPlayer.baseballRoles). Since 2026-11-23.
