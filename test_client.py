@@ -33,6 +33,7 @@ from datasportsapi import (  # noqa: E402
     DataSportsAPIError,
     InternalServerError,
     NotFoundError,
+    PaymentRequiredError,
     PermissionDeniedError,
     RateLimitError,
     ServiceUnavailableError,
@@ -321,6 +322,9 @@ class Base(unittest.TestCase):
 
     def ticket(self, record):
         self.tickets += 1
+        return self.ticket_answer()
+
+    def ticket_answer(self):
         return (200, {"data": {"ticket": f"tk{self.tickets}", "url": f"ws://127.0.0.1:{self.ws.server_address[1]}/v2/stream", "expiresInSeconds": 30}})
 
     def route(self, method, path, *answers):
@@ -343,7 +347,7 @@ class ConfigTest(Base):
         self.assertEqual(h["Accept"], "application/json")
         self.assertEqual(h["User-Agent"], f"datasportsapi-python/{datasportsapi.__version__}")
         self.assertNotIn("Content-Type", h)
-        self.assertEqual(datasportsapi.__version__, "0.2.8")
+        self.assertEqual(datasportsapi.__version__, "0.2.9")
 
     def test_env_key_and_base_url(self):
         os.environ["DATASPORTSAPI_API_KEY"] = KEY
@@ -425,6 +429,7 @@ class RequestTest(Base):
         table = [
             (400, BadRequestError, "bad_request"),
             (401, AuthenticationError, "unauthorized"),
+            (402, PaymentRequiredError, "free_trial_ended"),
             (403, PermissionDeniedError, "endpoint_not_in_plan"),
             (404, NotFoundError, "no_data"),
             (429, RateLimitError, "quota_exceeded"),
@@ -511,6 +516,16 @@ class RetryTest(Base):
         with self.assertRaises(RateLimitError) as e:
             self.client().sports.list()
         self.assertEqual(e.exception.code, "quota_exceeded")
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_free_trial_ended_is_not_retried(self):
+        body = {"error": {"code": "free_trial_ended", "message": "Your free trial ended", "upgradeUrl": "https://datasportsapi.com/pricing/"}}
+        self.route("GET", "/v2/sports", (402, body, {"Retry-After": "0"}))
+        with self.assertRaises(PaymentRequiredError) as e:
+            self.client(max_retries=5).sports.list()
+        self.assertIsInstance(e.exception, DataSportsAPIError)
+        self.assertEqual((e.exception.status, e.exception.code), (402, "free_trial_ended"))
+        self.assertEqual(e.exception.upgrade_url, "https://datasportsapi.com/pricing/")
         self.assertEqual(len(self.calls()), 1)
 
     def test_max_retries(self):
@@ -826,6 +841,51 @@ class StreamTest(Base):
                 self.assertEqual(e.exception.code, "ws_not_available")
 
         self.run_with_watchdog(body)
+        self.assertEqual(self.ws.conns, [])
+
+    def test_ticket_402_after_a_drop_is_fatal(self):
+        trial_over = {"error": {"code": "free_trial_ended", "message": "Your free trial ended", "upgradeUrl": "https://datasportsapi.com/pricing/"}}
+
+        def ticket(record):
+            self.tickets += 1
+            if self.tickets == 1:
+                return self.ticket_answer()
+            return (402, trial_over)
+
+        self.route("POST", "/v2/stream/ticket", ticket)
+
+        def dropped(conn):
+            welcome(conn)
+            conn.recv()
+            conn.close(1011, "internal error")  # an ordinary drop: reconnect with backoff
+
+        self.ws.scripts = [dropped]
+
+        def body():
+            with self.client(max_retries=3).stream(["livescores"]) as stream:
+                with self.assertRaises(PaymentRequiredError) as e:
+                    list(stream)
+                self.assertEqual((e.exception.code, e.exception.upgrade_url), ("free_trial_ended", "https://datasportsapi.com/pricing/"))
+                self.assertEqual(list(stream), [])  # the stream has ended
+
+        self.run_with_watchdog(body)
+        time.sleep(0.3)  # several backoff periods: no further ticket may arrive
+        self.assertEqual(self.tickets, 2)
+        self.assertEqual(len(self.calls("/v2/stream/ticket")), 2)
+        self.assertEqual(len(self.ws.conns), 1)
+
+    def test_ticket_402_first_is_fatal_in_async(self):
+        self.route("POST", "/v2/stream/ticket", (402, {"error": {"code": "free_trial_ended", "message": "Your free trial ended"}}))
+
+        async def main():
+            async with AsyncDataSportsAPI(KEY, base_url=self.base) as client:
+                async with client.stream(["livescores"]) as stream:
+                    with self.assertRaises(PaymentRequiredError):
+                        async for _ in stream:
+                            pass
+
+        self.run_with_watchdog(lambda: asyncio.run(main()))
+        self.assertEqual(len(self.calls("/v2/stream/ticket")), 1)
         self.assertEqual(self.ws.conns, [])
 
     def test_ticket_url_must_be_secure(self):

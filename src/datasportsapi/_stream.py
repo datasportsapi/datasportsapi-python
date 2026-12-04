@@ -23,7 +23,15 @@ import time
 import urllib.parse
 from typing import TYPE_CHECKING, Any, Callable, Iterator
 
-from ._errors import AuthenticationError, DataSportsAPIError, PermissionDeniedError, StreamClosedError
+from ._errors import (
+    AuthenticationError,
+    BadRequestError,
+    DataSportsAPIError,
+    NotFoundError,
+    PaymentRequiredError,
+    PermissionDeniedError,
+    StreamClosedError,
+)
 from ._ws import HandshakeError, WebSocket, WebSocketError
 
 if TYPE_CHECKING:
@@ -38,6 +46,8 @@ BACKOFF_MAX = 30.0
 CLOSE_WAIT = 2.0  # how long close() waits for the server's close frame
 FINISHED = frozenset({"finished", "canceled", "postponed"})
 LIST_PREFIXES = ("sport:", "league:", "team:")
+# Ticket answers no retry can change: the stream ends with the error instead of reconnecting.
+FATAL_TICKET = (BadRequestError, AuthenticationError, PaymentRequiredError, PermissionDeniedError, NotFoundError)
 
 Frame = dict  # a frame as the server sent it: {"type": ..., "channel": ..., ...}
 
@@ -215,7 +225,7 @@ class _StreamIO:
         while not self.closing.is_set():
             try:
                 res = self.core.request("POST", "/v2/stream/ticket")
-            except (AuthenticationError, PermissionDeniedError) as e:
+            except FATAL_TICKET as e:
                 self.sink(_Fatal(e))
                 return
             except DataSportsAPIError:
