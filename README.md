@@ -42,9 +42,9 @@ for fixture in live["data"]:
     print(fixture["home"]["name"], fixture["homeScore"]["current"], "–",
           fixture["awayScore"]["current"], fixture["away"]["name"])
 
-table = client.leagues.standings(17, season=61627)["data"]
+table = client.leagues.standings(195828, season=200386)["data"]
 lineups = client.fixtures.lineups(211521)["data"]
-export = client.exports.create(league=17, season=61627, format="csv")
+export = client.exports.create(league=195828, season=200386, format="csv")
 ```
 
 The types live in `datasportsapi.types` (`Fixture`, `TeamRef`, `LeaguesStandingsResponse`, …).
