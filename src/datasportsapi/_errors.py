@@ -10,6 +10,7 @@ __all__ = [
     "StreamClosedError",
     "BadRequestError",
     "AuthenticationError",
+    "PaymentRequiredError",
     "PermissionDeniedError",
     "NotFoundError",
     "RateLimitError",
@@ -100,6 +101,14 @@ class AuthenticationError(DataSportsAPIError):
     status = 401
 
 
+class PaymentRequiredError(DataSportsAPIError):
+    """402: the account's free trial is over (free_trial_ended); every key of the account is
+    refused until a paid plan starts, then the same key works again. upgrade_url is the
+    pricing page. Never retried."""
+
+    status = 402
+
+
 class PermissionDeniedError(DataSportsAPIError):
     """403: the plan does not include this endpoint or feature (endpoint_not_in_plan, …)."""
 
@@ -135,6 +144,7 @@ _BY_STATUS: dict[int, type[DataSportsAPIError]] = {
     for cls in (
         BadRequestError,
         AuthenticationError,
+        PaymentRequiredError,
         PermissionDeniedError,
         NotFoundError,
         RateLimitError,

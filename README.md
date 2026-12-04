@@ -20,8 +20,8 @@ pip install datasportsapi
 
 ## Your key
 
-Create a key in your dashboard (a free one at <https://datasportsapi.com/signup/>). The client
-reads it from `DATASPORTSAPI_API_KEY` when you pass none:
+Create a key in your dashboard (sign up at <https://datasportsapi.com/signup/> for a 3-day free
+trial, no card). The client reads it from `DATASPORTSAPI_API_KEY` when you pass none:
 
 ```python
 from datasportsapi import DataSportsAPI
@@ -74,6 +74,7 @@ except DataSportsAPIError as e:      # anything else: e.status, e.code, e.messag
 |---|---|
 | 400 | `BadRequestError` |
 | 401 | `AuthenticationError` |
+| 402 | `PaymentRequiredError` (`free_trial_ended`: the free trial is over; `e.upgrade_url` set) |
 | 403 | `PermissionDeniedError` |
 | 404 | `NotFoundError` |
 | 429 | `RateLimitError` |
@@ -151,8 +152,9 @@ with client.stream(["livescores", "fixture:211521"]) as stream:
 `stream.subscribe(channel)` and `stream.unsubscribe(channel)` change the channels while it
 runs. With `AsyncDataSportsAPI`, use `async with client.stream([...]) as stream:` and
 `async for frame in stream:`. When the server ends the stream for good (a revoked key, a plan
-without the stream, too many connections), the loop raises once (`StreamClosedError`, or the
-ticket's `AuthenticationError` / `PermissionDeniedError`) and the stream is over.
+without the stream, an ended free trial, too many connections), the loop raises once
+(`StreamClosedError`, or the ticket's `AuthenticationError` / `PaymentRequiredError` /
+`PermissionDeniedError`) and the stream is over.
 
 ## Security
 
