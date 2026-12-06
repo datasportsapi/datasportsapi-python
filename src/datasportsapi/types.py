@@ -3197,6 +3197,7 @@ class OddsChoice(TypedDict):
     openingDecimal: float | None
     change: OddsChange
     winning: bool | None
+    settlement: OddsSettlement | None
 
 
 class FeaturedOdds(TypedDict):
@@ -3596,7 +3597,7 @@ class WsRaceResults(TypedDict):
 
 
 class WsOdds(TypedDict):
-    """On odds:{fixtureId}: prices have moved (available since 2026-11-04). Price changes, both in-play and pre-match, come from the source’s live odds feed and reach you within roughly a second. Suspensions, newly added markets and settlement flags rely on a REST re-read, every 30 s during the match and every 2 minutes beforehand. Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
+    """On odds:{fixtureId}: prices have moved (available since 2026-11-04). Price changes, both in-play and pre-match, come from the source’s live odds feed and reach you within roughly a second. Suspensions, newly added markets and settlement flags rely on a REST re-read, every 30 s during the match and every 2 minutes beforehand (for fixtures ranked past the first 50 followed, every 2 minutes in play and 10 before; past 200, no frames at all until a slot frees, so read REST meanwhile). Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
     type: Literal["odds"]
     channel: str
     seq: int
@@ -3644,7 +3645,7 @@ class WsTimelineEvent(TypedDict):
 
 
 class WsTrackingStatus(TypedDict):
-    """On tracking:{fixtureId} (since 2026-11-12): sent when the match ends (final) and again when its post-match data has been read (complete)."""
+    """On tracking:{fixtureId} (since 2026-11-12): sent when the match ends (final) and again when its post-match data has been read (complete). Since 2026-12-06 it is also sent with final false when a match is interrupted or suspended, and once more when play resumes."""
     type: Literal["trackingStatus"]
     channel: str
     seq: int
@@ -3996,6 +3997,10 @@ OddsChange: TypeAlias = Literal["up", "down", "none"]
 
 # Where the settlement of a betting market came from.
 OddsSettledBy: TypeAlias = Literal["source", "computed"]
+
+
+# How a settled selection ended for a bet placed on it.
+OddsSettlement: TypeAlias = Literal["win", "lose", "push", "void", "halfWin", "halfLose"]
 
 
 # What a race betting market is pricing.
