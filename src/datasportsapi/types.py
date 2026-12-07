@@ -158,7 +158,7 @@ class CricketInnings(TypedDict):
 
 
 class Clock(TypedDict):
-    """Timing data for a match. Running clocks (football, rugby, …): compute elapsed = periodOffsetSeconds + (now − periodStartedAt) and minute = floor(elapsed / 60) + 1; once periodEndSeconds is passed, display periodEndSeconds / 60 followed by "+" and the extra minutes. This applies only while status.phase is inprogress. Stop clocks (basketball, handball, ice hockey, …): playedSeconds is the value at playedAt and advances only while `running` is true. Tennis, table tennis, badminton and esports (set / map sports) carry only `periodStartedAt` (start of the current set or map), and only if the source sends it — the clock as a whole is frequently null. A field is null whenever the source does not provide it for that sport, unless the rules of the sport settle it: bandy, always two halves of 45 minutes, has periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled in (since 2026-11-29). The entire clock is null when no clock exists and after the match ends. Lists other than /fixtures/{id} may include fewer clock fields (static values such as periodLengthSeconds can be null there). Just after a new period begins, playedSeconds and playedAt may still hold the last reading of the period before, until the source reports the new one (in rugby for some 30 seconds, seen 2026-11-29); over that gap work from periodStartedAt instead: elapsed = periodOffsetSeconds (if that is null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt)."""
+    """Timing data for a match. Running clocks (football, rugby, …): compute elapsed = periodOffsetSeconds + (now − periodStartedAt) and minute = floor(elapsed / 60) + 1; once periodEndSeconds is passed, display periodEndSeconds / 60 followed by "+" and the extra minutes. This applies only while status.phase is inprogress. Stop clocks (basketball, handball, ice hockey, …): playedSeconds is the value at playedAt and advances only while `running` is true, counted from the later of `playedAt` and `runningUpdatedAt` (a restart brings no new reading). Tennis, table tennis, badminton and esports (set / map sports) carry only `periodStartedAt` (start of the current set or map), and only if the source sends it — the clock as a whole is frequently null. A field is null whenever the source does not provide it for that sport, unless the rules of the sport settle it: bandy, always two halves of 45 minutes, has periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled in (since 2026-11-29). The entire clock is null when no clock exists and after the match ends. Lists other than /fixtures/{id} may include fewer clock fields (static values such as periodLengthSeconds can be null there). Just after a new period begins, playedSeconds and playedAt may still hold the last reading of the period before, until the source reports the new one (in rugby for some 30 seconds, seen 2026-11-29); over that gap work from periodStartedAt instead: elapsed = periodOffsetSeconds (if that is null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt)."""
     periodStartedAt: str | None
     periodOffsetSeconds: float | None
     periodEndSeconds: float | None
@@ -410,7 +410,7 @@ class Round(TypedDict):
 
 
 class Rounds(TypedDict):
-    """All rounds of a season plus the one in progress. Returned empty (`current: null`, `rounds: []`) for competitions the source does not structure in rounds; see Round.number."""
+    """All rounds of a season plus the one in progress. Where the source keeps no rounds, these are the rounds the fixtures carry, ordered by each one's first fixture; `current` is the earliest round still to be played, or the last one when none is left. Nothing to list, or a season too big to read at once, gives `current: null` and `rounds: []`; see Round.number."""
     current: Round | None
     rounds: list[Round]
 
@@ -3243,6 +3243,7 @@ class LiveWireEvent(TypedDict):
     status: LiveWireEventStatus
     home: LiveWireTeam | None
     away: LiveWireTeam | None
+    correction: bool
 
 
 class LiveWireEventStatus(TypedDict):
@@ -3936,7 +3937,7 @@ PrimaryPosition: TypeAlias = Literal["pointGuard", "shootingGuard", "smallForwar
 
 
 # The effect an ongoing injury has on selection.
-InjuryStatus: TypeAlias = Literal["out", "outForSeason", "injuredReserve", "dayToDay", "doubtful", "other"]
+InjuryStatus: TypeAlias = Literal["out", "outForSeason", "injuredReserve", "dayToDay", "doubtful", "questionable", "other"]
 
 
 # The slot a player holds on a team’s depth chart: in ice hockey a place on a forward line, a defence pair, the goalie order or a power-play unit; in baseball (since 2026-11-23) the rotation, the bullpen, the closer or a fielding position; in basketball (since 2026-12-03) one of the five positions.
