@@ -158,7 +158,7 @@ class CricketInnings(TypedDict):
 
 
 class Clock(TypedDict):
-    """Timing data for a match. Running clocks (football, rugby, …): compute elapsed = periodOffsetSeconds + (now − periodStartedAt) and minute = floor(elapsed / 60) + 1; once periodEndSeconds is passed, display periodEndSeconds / 60 followed by "+" and the extra minutes. This applies only while status.phase is inprogress. Stop clocks (basketball, handball, ice hockey, …): playedSeconds is the value at playedAt and advances only while `running` is true, counted from the later of `playedAt` and `runningUpdatedAt` (a restart brings no new reading). Tennis, table tennis, badminton and esports (set / map sports) carry only `periodStartedAt` (start of the current set or map), and only if the source sends it — the clock as a whole is frequently null. A field is null whenever the source does not provide it for that sport, unless the rules of the sport settle it: bandy, always two halves of 45 minutes, has periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled in (since 2026-11-29). The entire clock is null when no clock exists and after the match ends. Lists other than /fixtures/{id} may include fewer clock fields (static values such as periodLengthSeconds can be null there). Just after a new period begins, playedSeconds and playedAt may still hold the last reading of the period before, until the source reports the new one (in rugby for some 30 seconds, seen 2026-11-29); over that gap work from periodStartedAt instead: elapsed = periodOffsetSeconds (if that is null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt)."""
+    """Timing data for a match. Running clocks (football, rugby, …): compute elapsed = periodOffsetSeconds + (now − periodStartedAt) and minute = floor(elapsed / 60) + 1; once periodEndSeconds is passed, display periodEndSeconds / 60 followed by "+" and the extra minutes. This applies only while status.phase is inprogress. Stop clocks (basketball, handball, ice hockey, …): playedSeconds is the value at playedAt and advances only while `running` is true, measured from whichever of `playedAt` and `runningUpdatedAt` is newer, since restarting the clock yields no fresh reading. Tennis, table tennis, badminton and esports (set / map sports) carry only `periodStartedAt` (start of the current set or map), and only if the source sends it — the clock as a whole is frequently null. A field is null whenever the source does not provide it for that sport, unless the rules of the sport settle it: bandy, always two halves of 45 minutes, has periodCount, periodLengthSeconds, periodOffsetSeconds and periodEndSeconds filled in (since 2026-11-29). The entire clock is null when no clock exists and after the match ends. Lists other than /fixtures/{id} may include fewer clock fields (static values such as periodLengthSeconds can be null there). Just after a new period begins, playedSeconds and playedAt may still hold the last reading of the period before, until the source reports the new one (in rugby for some 30 seconds, seen 2026-11-29); over that gap work from periodStartedAt instead: elapsed = periodOffsetSeconds (if that is null, (period − 1) × periodLengthSeconds) + (now − periodStartedAt)."""
     periodStartedAt: str | None
     periodOffsetSeconds: float | None
     periodEndSeconds: float | None
@@ -345,6 +345,7 @@ class TeamDetail(TypedDict):
     foundedOn: str | None
     motorsport: MotorsportInfo | None
     activePeriods: list[ActivePeriod]
+    relatedTeams: list[TeamRef]
     currentTeam: TeamRef | None
 
 
@@ -658,6 +659,7 @@ class StatSide(TypedDict):
 
 class Incident(TypedDict):
     """Something that happened during a match. As with all timeline lists, entries run oldest first (chronological order)."""
+    key: str
     type: IncidentType
     detail: IncidentDetail | None
     side: Side | None
@@ -2210,6 +2212,7 @@ class AgencyDetail(TypedDict):
     id: int
     name: str
     slug: str | None
+    image: str | None
     country: Country | None
     website: str | None
     email: str | None
