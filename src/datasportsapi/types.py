@@ -747,7 +747,7 @@ class ManagerDuel(TypedDict):
 
 
 class MatchManagers(TypedDict):
-    """The managers (head coaches) in charge of one particular match, kept as they were on the day even long afterwards. Fixture.homeManager / awayManager, by contrast, show each team’s current manager. Both are null when the source names no manager, as in most sports that have none."""
+    """The managers (head coaches) in charge of one particular match, kept as they were on the day even long afterwards. After this endpoint has been fetched for a match, Fixture.homeManager / awayManager show the same two people; for a match without a managers record at the source, this endpoint falls back to the names on the fixture. Both are null when the source names no manager, as in most sports that have none."""
     homeManager: ManagerRef | None
     awayManager: ManagerRef | None
 
@@ -1173,7 +1173,7 @@ class WeatherObservation(TypedDict):
 
 
 class EsportsGames(TypedDict):
-    """Esports: a game-by-game breakdown of a fixture, with map, winner and score, lineups including K/D/A, bans and objectives."""
+    """Esports: a fixture split into its games, each with its id, map, status, winner and score. Lineups (with K/D/A), bans, objectives and rounds are not in here: fetch them per game with that id from /v2/fixtures/{id}/games/{gameId}/lineups, /bans, /statistics and /rounds."""
     games: list[EsportsGame]
 
 
@@ -1376,7 +1376,7 @@ class EsportsTeamStats(TypedDict):
 
 
 class Scorecard(TypedDict):
-    """Complete scorecard of a cricket fixture: every innings, each with a batting card and a bowling card. The ball-by-ball picture (striker, bowler, the over in progress) comes from /v2/fixtures/{id}/events. For other sports the response is 200 with `{ innings: [] }` rather than 404."""
+    """Complete scorecard of a cricket fixture: every innings, each with a batting card and a bowling card. Each delivery, with the batter who faced it and the bowler, is on /v2/fixtures/{id}/points; /events stays empty for a cricket match. For other sports the response is 200 with `{ innings: [] }` rather than 404."""
     innings: list[ScorecardInnings]
 
 
@@ -3271,7 +3271,7 @@ class LiveWireTeam(TypedDict):
 
 
 class TrackingSummary(TypedDict):
-    """Which tracking data a fixture holds. In football: a ball track and events recorded live (goals, shots, cards, set pieces, the flow of play), completed after the final whistle by the full event list including passes and positions, and since 2026-11-23 a timeline recorded live. In tennis: a live ball track and tracked events covering every serve and every point, and since 2026-11-23 a live match timeline. In basketball: a live timeline with shot spots and events read after the match. In ice hockey: a live timeline showing where the shots came from. In darts (since 2026-11-13): a live timeline of every dart and every visit. In table tennis (since 2026-11-24): a live timeline with every point and each game won. In American football (since 2026-11-24): a live timeline of every play with the ball’s spot, down and distance. In baseball (since 2026-11-27): a live timeline of every pitch and play, without positions. History starts on 2026-11-07 for every sport."""
+    """Which tracking data a fixture holds. In football: a ball track and events recorded live (goals, shots, cards, set pieces, the flow of play), completed after the final whistle by the full event list including passes and positions, and since 2026-11-23 a timeline recorded live. In tennis: a live ball track and tracked events covering every serve and every point, and since 2026-11-23 a live match timeline. In basketball: a live timeline with shot spots and events read after the match. In ice hockey: a live timeline showing where the shots came from. In darts (since 2026-11-13): a live timeline of every dart and every visit. In table tennis (since 2026-11-24): a live timeline with every point and each game won. In American football (since 2026-11-24): a live timeline of every play with the ball’s spot, down and distance. In baseball (since 2026-11-27): a live timeline of every pitch and play, without positions. History starts on 2026-11-07."""
     fixtureId: int
     sport: Literal["football", "tennis", "basketball", "ice-hockey", "darts", "table-tennis", "american-football", "baseball"]
     coordinates: TrackingCoordinates
@@ -3471,7 +3471,7 @@ class WsSnapshot(TypedDict):
 
 
 class WsDelta(TypedDict):
-    """Sent when a single fixture changes. On the four list channels (livescores, sport:{slug}, league:{id}, team:{id}), every delta concerns a fixture the channel already sent you, either in its snapshot or as a `fixture` frame, and a fixture that drops out of the channel (finished, canceled) receives one final delta reporting that. Deltas cover both live-feed updates and the corrections a board refresh produces. A score that goes DOWN (a goal disallowed, a basket corrected) is passed on as soon as the source sends it, exactly like a rise; when the source briefly re-sends an older score and then restores the right one, you receive both deltas (since 2026-11-18 — before that a drop was held for up to 1.5 s and such flaps were swallowed). A REST refetch of /fixtures/{id} may still be a few seconds ahead, so resync from time to time if you need exact values."""
+    """Sent when a single fixture changes. On the four list channels (livescores, sport:{slug}, league:{id}, team:{id}), every delta concerns a fixture the channel already sent you, either in its snapshot or as a `fixture` frame, and a fixture that drops out of the channel (finished, canceled) receives one final delta reporting that. Deltas cover both live-feed updates and the corrections a board refresh produces. Since 2026-12-07 a step backwards (a score that goes DOWN, an earlier period, a finished match in play again) waits for a second look: about a second after it comes in, the event is read again, and only if that read agrees (a goal disallowed, a basket corrected) is the delta sent, roughly a second later than it used to be; if the read disagrees, or the source reverts first, you get nothing. A match that goes back twice inside 10 minutes to a state it had already left (same scores on both sides, same period) counts as flapping: none of those returns is sent until it has stayed quiet for 10 minutes. Rising scores and periods that move on are sent at once. REST, webhooks and the livescores and fixture:{id} deltas apply the same check. A REST refetch of /fixtures/{id} may still be a few seconds ahead, so resync from time to time if you need exact values."""
     type: Literal["delta"]
     channel: str
     seq: int
@@ -3502,7 +3502,7 @@ class WsSubscribed(TypedDict):
 
 
 class WsEvents(TypedDict):
-    """On fixture:{id} channels for fixtures in play: the list of match events (goals, cards, substitutions, VAR decisions, periods, …) has changed. Because the live feed contains no events, the server pulls them from REST: 2 s after every change of score, red card or period, then again 10, 20, 45 and 90 s later, and every 10 s throughout play, since cards and substitutions trigger no signal (this schedule has applied since 2026-11-20). Most of the delay you still see is the source’s own: a goal shows up in its event list only 18–33 s once the score has moved. A frame goes out only when the list differs. A disallowed goal shows up in `changes.removed`, and only after REST has confirmed it. Each frame holds the complete list, so missing one does no harm; fetch GET /v2/fixtures/{id}/events for the state before the first frame arrives."""
+    """On fixture:{id} channels for fixtures in play: the list of match events (goals, cards, substitutions, VAR decisions, periods, …) has changed. Because the live feed contains no events, the server pulls them from REST: 2 s after every change of score, red card or period, then again 10, 20, 45 and 90 s later, and every 10 s throughout play, since cards and substitutions trigger no signal (this schedule has applied since 2026-11-20). On a fixture someone subscribes to or covers with a webhook, a goal, a card, a board showing added time or a finished VAR check also triggers an immediate read and one every second for 20 s, then every 3 s up to a minute and every 5 s up to 3 minutes until the event is listed (since 2026-12-10). A `finalResultOnly` fixture skips the 10 s cycle: its events are read after a change, and as soon as any other read finds new ones. A frame goes out only when the list differs. A disallowed goal shows up in `changes.removed`, and only after REST has confirmed it. Each frame holds the complete list, so missing one does no harm; fetch GET /v2/fixtures/{id}/events for the state before the first frame arrives."""
     type: Literal["events"]
     channel: str
     seq: int
@@ -3525,7 +3525,7 @@ class WsStatistics(TypedDict):
 
 
 class WsLineups(TypedDict):
-    """On fixture:{id} channels for fixtures in play: the lineups have changed. The frame carries the whole object that GET /v2/fixtures/{id}/lineups returns, including each player’s statistics. While someone is subscribed the server checks every 10 s (every 30 s before 2026-11-18), stopping once the lineups are confirmed and have stayed the same for 10 minutes. Substitutions are delivered as events instead."""
+    """On fixture:{id} channels for fixtures in play: the lineups have changed. The frame carries the whole object that GET /v2/fixtures/{id}/lineups returns, including each player’s statistics. While someone is subscribed the server checks every 10 s (every 30 s before 2026-11-18) and stops once the lineups are confirmed and have not changed for 10 minutes. Since 2026-12-06, a frame that would only bring new player statistics, rating or ratingVersions waits until a minute has passed since the fixture's previous lineups frame and then carries the latest copy. A change to the line-up itself (a substitution, a position, basketball's inPlay, confirmation) is not held back. Substitutions are delivered as events instead."""
     type: Literal["lineups"]
     channel: str
     seq: int
@@ -3617,7 +3617,7 @@ class WsRaceResults(TypedDict):
 
 
 class WsOdds(TypedDict):
-    """On odds:{fixtureId}: prices have moved (available since 2026-11-04). Price changes, both in-play and pre-match, come from the source’s live odds feed and reach you within roughly a second. Suspensions, newly added markets and settlement flags rely on a REST re-read, every 30 s during the match and every 2 minutes beforehand (for fixtures ranked past the first 50 followed, every 2 minutes in play and 10 before; past 200, no frames at all until a slot frees, so read REST meanwhile). Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
+    """On odds:{fixtureId}: prices have moved (available since 2026-11-04). Price changes, both in-play and pre-match, come from the source’s live odds feed and reach you within roughly a second. Suspensions, newly added markets and settlement flags rely on a REST re-read, every 30 s during the match and every 2 minutes beforehand (for fixtures ranked past the first 50 followed, every 2 minutes in play and 10 before; beyond rank 200, a re-read each 5 minutes during the match and each 30 ahead of it, with price moves still within about a second at any rank; past the 1,000th, no odds frames until a slot frees, so read REST meanwhile). Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
     type: Literal["odds"]
     channel: str
     seq: int
@@ -3652,7 +3652,7 @@ class WsTrackedEvent(TypedDict):
 
 
 class WsTimelineEvent(TypedDict):
-    """On tracking:{fixtureId} (since 2026-11-13): one timeline event — basketball, ice hockey and darts, football and tennis since 2026-11-23, table tennis and American football since 2026-11-24 — roughly 5 seconds after the moment in the first three and about a second in the others (about 4 – 8 a minute in basketball, about 25 – 30 in darts). With upsert, add it or overwrite the one under the same key (a revision; earlier positions in a period can shift once its shots show which way the side attacks); with remove, the source has withdrawn it. Start from the snapshot’s timeline and apply every frame by key."""
+    """On tracking:{fixtureId} (since 2026-11-13): one timeline event — basketball, ice hockey and darts; since 2026-11-23 also football and tennis; since 2026-11-24 table tennis and American football; since 2026-11-27 baseball, pitch by pitch — roughly 5 seconds after the moment in the first three (about 4 – 8 a minute in basketball, about 25 – 30 in darts), some 1–2 seconds in football and tennis (a few a minute) and about a second in table tennis and American football. With upsert, add it or overwrite the one under the same key (a revision; earlier positions in a period can shift once its shots show which way the side attacks); with remove, the source has withdrawn it. Start from the snapshot’s timeline and apply every frame by key."""
     type: Literal["timelineEvent"]
     channel: str
     seq: int
@@ -4542,7 +4542,7 @@ class FixturesShotmapResponse(_FixturesShotmapResponseRequired, total=False):
 
 
 class FixturesShotmapMeta(TypedDict, total=False):
-    """meta of GET /v2/fixtures/{id}/shotmap: count, team (basketball only)."""
+    """meta of GET /v2/fixtures/{id}/shotmap: count, plus team or player in basketball, whichever the request named."""
     count: int
     team: str
 
@@ -4822,7 +4822,7 @@ class TeamsFixturesResponse(_TeamsFixturesResponseRequired, total=False):
 
 
 class TeamsFixturesMeta(TypedDict, total=False):
-    """meta of GET /v2/teams/{id}/fixtures: type, page, count, hasNextPage."""
+    """meta of GET /v2/teams/{id}/fixtures: type, discipline (when given), page, count, hasNextPage."""
     type: str
     page: int
     count: int
