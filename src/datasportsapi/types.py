@@ -19,6 +19,7 @@ class Fixture(TypedDict):
     status: Status
     startTime: str | None
     endTime: str | None
+    updatedAt: str | None
     league: LeagueRef | None
     season: Season | None
     round: Round | None
@@ -731,7 +732,7 @@ class PitchSpot(TypedDict):
 
 
 class H2H(TypedDict):
-    """The record of the two teams against each other, counted over their ten most recent finished meetings that had a result (this fixture joins them once it is over); the endpoint answers null when there is none. The counts are the source’s own unless they disagree with the meetings /v2/fixtures/{id}/h2h/fixtures returns, in which case they are worked out from those meetings."""
+    """The record of the two teams against each other, counted over their ten most recent finished meetings that had a result (this fixture joins them once it is over). With no meetings between the teams but some between their managers, the team counts are 0 and managerDuel holds the managers' record; the endpoint answers null only when neither pair has met. The counts are the source’s own unless they disagree with the meetings /v2/fixtures/{id}/h2h/fixtures returns, in which case they are worked out from those meetings."""
     homeWins: int
     awayWins: int
     draws: int
@@ -1137,6 +1138,7 @@ class MatchFormat(TypedDict):
     bestOfSets: int | None
     bestOfLegs: int | None
     bestOfGames: int | None
+    periodScores: EsportsPeriodScores | None
 
 
 class Umpires(TypedDict):
@@ -1187,7 +1189,7 @@ class EsportsGame(TypedDict):
     winner: Side | None
     home: EsportsGameSide
     away: EsportsGameSide
-    homeStartingSide: CsSide | None
+    homeStartingSide: EsportsStartingSide | None
 
 
 class EsportsGameLineups(TypedDict):
@@ -1490,6 +1492,8 @@ class StandingsRow(TypedDict):
     zone: str | None
     notes: list[str]
     averageRating: float | None
+    expectedGoals: float | None
+    expectedGoalsAgainst: float | None
     noResults: int | None
     netRunRate: float | None
     pointsPerGame: float | None
@@ -1711,6 +1715,7 @@ class PlayerFixture(TypedDict):
     status: Status
     startTime: str | None
     endTime: str | None
+    updatedAt: str | None
     league: LeagueRef | None
     season: Season | None
     round: Round | None
@@ -1944,6 +1949,7 @@ class RaceSessionPart(TypedDict):
     status: StatusType | None
     startTime: str | None
     round: int | None
+    winner: TeamRef | None
 
 
 class RaceResult(TypedDict):
@@ -2586,6 +2592,7 @@ class TeamRanking(TypedDict):
     pointsIfNextWin: float | None
     maxPoints: float | None
     rankingClass: str | None
+    year: str | None
 
 
 class PlayerOfTheSeason(TypedDict):
@@ -3112,11 +3119,12 @@ class ShootingZone(TypedDict):
 
 
 class PlayerStatRanking(TypedDict):
-    """A player’s league-season rank for a single statistic."""
+    """A player’s league-season rank for a single statistic: every ranked statistic where the source ranks them all (football, baseball); elsewhere only the few it highlights (basketball, rugby, volleyball, …), where it has any."""
     statistic: str
     value: float
     rank: int
     perGameRank: int | None
+    perSetRank: int | None
     tiedCount: int | None
     playerCount: int | None
 
@@ -3347,6 +3355,7 @@ class TimelineEvent(TypedDict):
     period: int | None
     position: TrackingSpot | None
     player: str | None
+    playerId: int | None
     assists: list[str]
     points: int | None
     penaltyMinutes: int | None
@@ -3356,6 +3365,7 @@ class TimelineEvent(TypedDict):
     tableTennis: TimelineTableTennis | None
     americanFootball: TimelineAmericanFootball | None
     baseball: TimelineBaseball | None
+    freeThrow: TimelineFreeThrow | None
 
 
 class TimelineDarts(TypedDict):
@@ -3412,6 +3422,12 @@ class TimelineAmericanFootball(TypedDict):
 _TimelineBaseballRequired = TypedDict("_TimelineBaseballRequired", {"balls": "int | None", "strikes": "int | None", "outs": "int | None", "bases": "BaseballBases | None", "from": "int | None", "to": "int | None", "runs": "int | None", "half": "BaseballHalf | None", "kind": "str | None"})
 class TimelineBaseball(_TimelineBaseballRequired):
     """Baseball detail on a timeline entry (since 2026-11-27). The timeline follows the game pitch by pitch and holds no coordinates; each entry says how the count, the outs and the bases stand once it has happened. Anything the event does not concern is left null."""
+
+
+class TimelineFreeThrow(TypedDict):
+    """The free-throw trip of a basketball timeline event (since 2026-12-10): on freeThrowsAwarded, how many free throws were given; each free throw (a goal or attemptMissed with points 1) gets its place in the trip. The source gives no link between a free throw and its award, so we group them: a trip is the 1-point shots by that side after its freeThrowsAwarded event, for as long as the clock stands and up to the awarded count. If one side has two trips open at once (say a technical free throw awarded after a shooting foul), a shooter carries on with the trip he started, while a shooter new to them is put on the most recent one."""
+    awarded: int
+    number: int | None
 
 
 class BaseballBases(TypedDict):
@@ -3759,6 +3775,10 @@ FightCardSection: TypeAlias = Literal["mainCard", "prelims", "earlyPrelims", "ot
 DownPlayType: TypeAlias = Literal["scrimmage", "kickoff", "conversion", "freeKick", "other"]
 
 
+# What the score periods of an esports fixture hold.
+EsportsPeriodScores: TypeAlias = Literal["gamesWon", "inGame"]
+
+
 # What happened at a live-wire moment. Each moment has exactly one kind: the first that fits, in the order score, redCard, finished, break, kickoff, period.
 LiveWireKind: TypeAlias = Literal["score", "redCard", "kickoff", "period", "break", "finished"]
 
@@ -3911,6 +3931,10 @@ CsRoundOutcome: TypeAlias = Literal["elimination", "bombDefused", "bombExploded"
 CsSide: TypeAlias = Literal["ct", "t"]
 
 
+# The side a team opened an esports game on.
+EsportsStartingSide: TypeAlias = Literal["ct", "t", "radiant", "dire"]
+
+
 # The current status of a batter’s innings.
 BatterState: TypeAlias = Literal["out", "notOut", "batting", "didNotBat", "retiredHurt", "other"]
 
@@ -3995,7 +4019,7 @@ OddsMarketKind: TypeAlias = Literal["result", "winner", "doubleChance", "drawNoB
 OddsOutcome: TypeAlias = Literal["home", "draw", "away", "homeOrDraw", "drawOrAway", "homeOrAway", "yes", "no", "over", "under", "none", "other"]
 
 
-# Direction of a price’s most recent movement.
+# Direction of a price’s most recent movement (never its direction against the opening price).
 OddsChange: TypeAlias = Literal["up", "down", "none"]
 
 
@@ -4289,7 +4313,7 @@ class FixturesListResponse(_FixturesListResponseRequired, total=False):
 
 
 class FixturesListMeta(TypedDict, total=False):
-    """meta of GET /v2/fixtures: date, page, count, hasNextPage; the league filter adds league (and sport when passed), with page fixed at 0 and hasNextPage false; the category filter adds category (and sport when passed), single page; the country filter adds sport, country, categoryIds (the categories that were queried), complete; sport on its own, or no filter at all, adds sport (null for every sport), leagueCount (the leagues this page’s fixtures belong to), nextCursor (pass it as cursor for the following page; null once there is none) and complete (false if some league lists were temporarily unavailable — try again shortly); tz adds tz, utcFrom and utcTo."""
+    """meta of GET /v2/fixtures: date, page, count, hasNextPage; the league filter adds league (and sport when passed), with page fixed at 0 and hasNextPage false; the category filter adds category (and sport when passed), single page; the country filter adds sport, country, categoryIds (the categories that were queried), complete; sport on its own, or no filter at all, adds sport (null for every sport), leagueCount (the leagues this page’s fixtures belong to), nextCursor (pass it as cursor for the following page; null once there is none) and complete (false if some league lists were temporarily unavailable — try again shortly); tz adds tz, utcFrom and utcTo. The response header X-Data-Stale: 1 appears when a league list came from its stored copy because refreshing it ran past the request's time budget (nothing is left out and the next read gets the fresh copy)."""
     date: str
     sport: str | None
     league: int
@@ -4365,6 +4389,26 @@ class FixturesTrendingMeta(TypedDict, total=False):
     country: str
     sport: str | None
     count: int
+
+
+class _FixturesChangedResponseRequired(TypedDict):
+    data: list[Fixture]
+
+
+class FixturesChangedResponse(_FixturesChangedResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/changed."""
+    meta: FixturesChangedMeta
+
+
+class FixturesChangedMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/changed: since, sport, limit, count, hasNextPage, nextCursor; historyFrom when fixtures before the plan's history were left out."""
+    since: str
+    sport: str | None
+    limit: int
+    count: int
+    hasNextPage: bool
+    nextCursor: str | None
+    historyFrom: str
 
 
 class _FixturesMainEventsResponseRequired(TypedDict):

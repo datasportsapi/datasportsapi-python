@@ -123,6 +123,14 @@ class FixturesResource(_Resource):
         """
         return self._client._request("GET", "/v2/fixtures/trending", {"country": country, "sport": sport}, None)
 
+    def changed(self, *, since: str, sport: Literal["football", "tennis", "basketball", "ice-hockey", "esports", "volleyball", "handball", "baseball", "american-football", "rugby", "cricket", "mma", "table-tennis", "darts", "snooker", "futsal", "badminton", "waterpolo", "cycling", "motorsport", "minifootball", "floorball", "bandy", "padel", "aussie-rules"] | None = None, cursor: str | None = None, limit: int | None = None) -> t.FixturesChangedResponse:
+        """Changed fixtures.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/changed/
+        """
+        return self._client._request("GET", "/v2/fixtures/changed", {"since": since, "sport": sport, "cursor": cursor, "limit": limit}, None)
+
     def main_events(self, *, date: str, sport: Literal["mma"] | None = None, tz: str | None = None) -> t.FixturesMainEventsResponse:
         """MMA main events.
 
@@ -1729,6 +1737,14 @@ class AsyncFixturesResource(_Resource):
         Docs: https://datasportsapi.com/docs/fixtures/trending/
         """
         return await self._client._request("GET", "/v2/fixtures/trending", {"country": country, "sport": sport}, None)
+
+    async def changed(self, *, since: str, sport: Literal["football", "tennis", "basketball", "ice-hockey", "esports", "volleyball", "handball", "baseball", "american-football", "rugby", "cricket", "mma", "table-tennis", "darts", "snooker", "futsal", "badminton", "waterpolo", "cycling", "motorsport", "minifootball", "floorball", "bandy", "padel", "aussie-rules"] | None = None, cursor: str | None = None, limit: int | None = None) -> t.FixturesChangedResponse:
+        """Changed fixtures.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/changed/
+        """
+        return await self._client._request("GET", "/v2/fixtures/changed", {"since": since, "sport": sport, "cursor": cursor, "limit": limit}, None)
 
     async def main_events(self, *, date: str, sport: Literal["mma"] | None = None, tz: str | None = None) -> t.FixturesMainEventsResponse:
         """MMA main events.
