@@ -347,7 +347,7 @@ class ConfigTest(Base):
         self.assertEqual(h["Accept"], "application/json")
         self.assertEqual(h["User-Agent"], f"datasportsapi-python/{datasportsapi.__version__}")
         self.assertNotIn("Content-Type", h)
-        self.assertEqual(datasportsapi.__version__, "0.2.14")
+        self.assertEqual(datasportsapi.__version__, "0.2.15")
 
     def test_env_key_and_base_url(self):
         os.environ["DATASPORTSAPI_API_KEY"] = KEY
