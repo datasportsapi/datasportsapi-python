@@ -20,6 +20,7 @@ class Fixture(TypedDict):
     startTime: str | None
     endTime: str | None
     updatedAt: str | None
+    scheduledEndTime: str | None
     league: LeagueRef | None
     season: Season | None
     round: Round | None
@@ -33,6 +34,8 @@ class Fixture(TypedDict):
     stage: str | None
     home: TeamRef | None
     away: TeamRef | None
+    homePlaceholder: str | None
+    awayPlaceholder: str | None
     homeMembers: list[TeamRef] | None
     awayMembers: list[TeamRef] | None
     homeScore: ScoreSide
@@ -96,6 +99,8 @@ class FixtureSummary(TypedDict):
     league: FixtureSummaryLeague | None
     home: FixtureSummaryHome | None
     away: FixtureSummaryAway | None
+    homePlaceholder: str | None
+    awayPlaceholder: str | None
     startTime: str | None
     status: StatusType
     homeScore: float | None
@@ -135,6 +140,7 @@ class ScoreSide(TypedDict):
     current: float | None
     periods: dict[str, float]
     tieBreaks: dict[str, float]
+    unplayedPeriods: list[PeriodKey] | None
     normalTime: float | None
     penalties: float | None
     aggregated: float | None
@@ -300,6 +306,7 @@ class FixturePatchDurations(TypedDict, total=False):
 class ScoreSidePatch(TypedDict, total=False):
     """Only the ScoreSide fields that changed."""
     current: float | None
+    unplayedPeriods: list[PeriodKey] | None
     normalTime: float | None
     penalties: float | None
     aggregated: float | None
@@ -614,6 +621,7 @@ class MissingPlayer(TypedDict):
     reason: MissingReason | None
     description: str | None
     expectedReturnAt: str | None
+    injuryStatus: InjuryStatus | None
 
 
 class SupportStaffMember(TypedDict):
@@ -1567,6 +1575,8 @@ class SearchFixture(TypedDict):
     """The match summary carried by a `fixture` search result (since 2026-11-04). For status, score and everything else, call /v2/fixtures/{id}."""
     home: TeamRef | None
     away: TeamRef | None
+    homePlaceholder: str | None
+    awayPlaceholder: str | None
     league: LeagueRef | None
     startTime: str | None
     status: StatusType | None
@@ -1716,6 +1726,7 @@ class PlayerFixture(TypedDict):
     startTime: str | None
     endTime: str | None
     updatedAt: str | None
+    scheduledEndTime: str | None
     league: LeagueRef | None
     season: Season | None
     round: Round | None
@@ -1729,6 +1740,8 @@ class PlayerFixture(TypedDict):
     stage: str | None
     home: TeamRef | None
     away: TeamRef | None
+    homePlaceholder: str | None
+    awayPlaceholder: str | None
     homeMembers: list[TeamRef] | None
     awayMembers: list[TeamRef] | None
     homeScore: ScoreSide
@@ -2952,6 +2965,36 @@ class SeasonShotChart(TypedDict):
     spots: list[ShotSpot]
 
 
+class SeasonPitch(TypedDict):
+    """A single pitch out of a player’s season in one league (baseball), with its type, velocity, plate crossing, result, resulting count and, for a ball in play, where it ended up. The fields mean what they do on Pitch. Available since 2026-12-11."""
+    number: int | None
+    pitcherHand: Handedness | None
+    batterHand: Handedness | None
+    pitchType: PitchType | None
+    speedKmh: float | None
+    zone: int | None
+    outcome: PitchOutcome | None
+    outcomeCode: str | None
+    balls: int | None
+    strikes: int | None
+    outs: int | None
+    hit: bool
+    battedBall: BattedBall | None
+    location: PlotPoint | None
+    strikeZone: SeasonPitchStrikeZone | None
+    hitLocation: PlotPoint | None
+
+
+class SeasonPitchStrikeZone(TypedDict):
+    top: float
+    bottom: float
+
+
+class SeasonPitches(TypedDict):
+    """The pitches a baseball player batted against, or threw, across one league season; the basis of a season pitch map and spray chart. Available since 2026-12-11."""
+    pitches: list[SeasonPitch]
+
+
 class LeagueGroup(TypedDict):
     """One group of a league season’s group stage; today these are tennis round robins, the groups of the ATP and WTA Finals."""
     id: int
@@ -3795,6 +3838,10 @@ Availability: TypeAlias = Literal["out", "doubtful"]
 MissingReason: TypeAlias = Literal["injury", "illness", "suspension", "absent", "yellowCardSuspension", "yellowRedCardSuspension", "redCardSuspension", "onLoan", "other"]
 
 
+# How an ongoing injury affects selection.
+InjuryStatus: TypeAlias = Literal["out", "outForSeason", "injuredReserve", "physicallyUnableToPerform", "dayToDay", "doubtful", "questionable", "other"]
+
+
 # What a support-staff member does.
 SupportStaffRole: TypeAlias = Literal["headCoach", "coach", "assistantCoach", "battingCoach", "bowlingCoach", "fieldingCoach", "other"]
 
@@ -3961,10 +4008,6 @@ RosterStatus: TypeAlias = Literal["active", "twoWayContract", "injuredReserve", 
 
 # Basketball: the specific position a player is listed at (Player.primaryPosition, SquadPlayer.primaryPosition), mapped from the source’s PG / SG / SF / PF / C. Since 2026-11-25.
 PrimaryPosition: TypeAlias = Literal["pointGuard", "shootingGuard", "smallForward", "powerForward", "center", "other"]
-
-
-# The effect an ongoing injury has on selection.
-InjuryStatus: TypeAlias = Literal["out", "outForSeason", "injuredReserve", "dayToDay", "doubtful", "questionable", "other"]
 
 
 # The slot a player holds on a team’s depth chart: in ice hockey a place on a forward line, a defence pair, the goalie order or a power-play unit; in baseball (since 2026-11-23) the rotation, the bullpen, the closer or a fielding position; in basketball (since 2026-12-03) one of the five positions.
@@ -4263,11 +4306,21 @@ class SportsListDataItem(TypedDict):
 class SportsListMeta(TypedDict, total=False):
     """meta of GET /v2/sports: count."""
     count: int
+    media: str | None
 
 
-class SportsCoverageResponse(TypedDict):
-    """The answer of GET /v2/coverage."""
+class _SportsCoverageResponseRequired(TypedDict):
     data: Coverage
+
+
+class SportsCoverageResponse(_SportsCoverageResponseRequired, total=False):
+    """The answer of GET /v2/coverage."""
+    meta: SportsCoverageMeta
+
+
+class SportsCoverageMeta(TypedDict, total=False):
+    """meta of GET /v2/coverage: paging and filter details."""
+    media: str | None
 
 
 class _LivescoresListResponseRequired(TypedDict):
@@ -4285,6 +4338,7 @@ class LivescoresListMeta(TypedDict, total=False):
     sport: str
     finished: int
     finishedCount: int
+    media: str | None
 
 
 class _LivescoresWireResponseRequired(TypedDict):
@@ -4301,6 +4355,7 @@ class LivescoresWireMeta(TypedDict, total=False):
     count: int
     sport: str | None
     limit: int
+    media: str | None
 
 
 class _FixturesListResponseRequired(TypedDict):
@@ -4329,6 +4384,7 @@ class FixturesListMeta(TypedDict, total=False):
     tz: str
     utcFrom: str
     utcTo: str
+    media: str | None
 
 
 class _FixturesCountsResponseRequired(TypedDict):
@@ -4345,6 +4401,7 @@ class FixturesCountsMeta(TypedDict, total=False):
     tz: str
     utcFrom: str
     utcTo: str
+    media: str | None
 
 
 class _FixturesSummaryResponseRequired(TypedDict):
@@ -4373,6 +4430,7 @@ class FixturesSummaryMeta(TypedDict, total=False):
     tz: str
     utcFrom: str
     utcTo: str
+    media: str | None
 
 
 class _FixturesTrendingResponseRequired(TypedDict):
@@ -4389,6 +4447,7 @@ class FixturesTrendingMeta(TypedDict, total=False):
     country: str
     sport: str | None
     count: int
+    media: str | None
 
 
 class _FixturesChangedResponseRequired(TypedDict):
@@ -4409,6 +4468,7 @@ class FixturesChangedMeta(TypedDict, total=False):
     hasNextPage: bool
     nextCursor: str | None
     historyFrom: str
+    media: str | None
 
 
 class _FixturesMainEventsResponseRequired(TypedDict):
@@ -4428,21 +4488,49 @@ class FixturesMainEventsMeta(TypedDict, total=False):
     tz: str
     utcFrom: str
     utcTo: str
+    media: str | None
 
 
-class FixturesGetResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}."""
+class _FixturesGetResponseRequired(TypedDict):
     data: Fixture
 
 
-class FixturesLineupsResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/lineups."""
+class FixturesGetResponse(_FixturesGetResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}."""
+    meta: FixturesGetMeta
+
+
+class FixturesGetMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}: paging and filter details."""
+    media: str | None
+
+
+class _FixturesLineupsResponseRequired(TypedDict):
     data: Lineups
 
 
-class FixturesStatisticsResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/statistics."""
+class FixturesLineupsResponse(_FixturesLineupsResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/lineups."""
+    meta: FixturesLineupsMeta
+
+
+class FixturesLineupsMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/lineups: paging and filter details."""
+    media: str | None
+
+
+class _FixturesStatisticsResponseRequired(TypedDict):
     data: Statistics
+
+
+class FixturesStatisticsResponse(_FixturesStatisticsResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/statistics."""
+    meta: FixturesStatisticsMeta
+
+
+class FixturesStatisticsMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/statistics: paging and filter details."""
+    media: str | None
 
 
 class _FixturesEventsResponseRequired(TypedDict):
@@ -4457,6 +4545,7 @@ class FixturesEventsResponse(_FixturesEventsResponseRequired, total=False):
 class FixturesEventsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/events: count."""
     count: int
+    media: str | None
 
 
 class _FixturesPlayByPlayResponseRequired(TypedDict):
@@ -4471,6 +4560,7 @@ class FixturesPlayByPlayResponse(_FixturesPlayByPlayResponseRequired, total=Fals
 class FixturesPlayByPlayMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/play-by-play: count."""
     count: int
+    media: str | None
 
 
 class _FixturesDrivesResponseRequired(TypedDict):
@@ -4485,16 +4575,35 @@ class FixturesDrivesResponse(_FixturesDrivesResponseRequired, total=False):
 class FixturesDrivesMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/drives: count."""
     count: int
+    media: str | None
 
 
-class FixturesH2hResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/h2h."""
+class _FixturesH2hResponseRequired(TypedDict):
     data: H2H | None
 
 
-class FixturesManagersResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/managers."""
+class FixturesH2hResponse(_FixturesH2hResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/h2h."""
+    meta: FixturesH2hMeta
+
+
+class FixturesH2hMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/h2h: paging and filter details."""
+    media: str | None
+
+
+class _FixturesManagersResponseRequired(TypedDict):
     data: MatchManagers
+
+
+class FixturesManagersResponse(_FixturesManagersResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/managers."""
+    meta: FixturesManagersMeta
+
+
+class FixturesManagersMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/managers: paging and filter details."""
+    media: str | None
 
 
 class _FixturesH2hFixturesResponseRequired(TypedDict):
@@ -4510,26 +4619,63 @@ class FixturesH2hFixturesMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/h2h/fixtures: count, and historyFrom if your plan caused older meetings to be dropped."""
     count: int
     historyFrom: str
+    media: str | None
 
 
-class FixturesBestPlayersResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/best-players."""
+class _FixturesBestPlayersResponseRequired(TypedDict):
     data: BestPlayers
 
 
-class FixturesMomentumResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/momentum."""
+class FixturesBestPlayersResponse(_FixturesBestPlayersResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/best-players."""
+    meta: FixturesBestPlayersMeta
+
+
+class FixturesBestPlayersMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/best-players: paging and filter details."""
+    media: str | None
+
+
+class _FixturesMomentumResponseRequired(TypedDict):
     data: Momentum
 
 
-class FixturesWinProbabilityResponse(TypedDict):
+class FixturesMomentumResponse(_FixturesMomentumResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/momentum."""
+    meta: FixturesMomentumMeta
+
+
+class FixturesMomentumMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/momentum: paging and filter details."""
+    media: str | None
+
+
+class _FixturesWinProbabilityResponseRequired(TypedDict):
+    data: WinProbability
+
+
+class FixturesWinProbabilityResponse(_FixturesWinProbabilityResponseRequired, total=False):
     """The answer of GET /v2/fixtures/{id}/win-probability."""
+    meta: FixturesWinProbabilityMeta
+
+
+class FixturesWinProbabilityMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/win-probability: paging and filter details."""
+    media: str | None
+
+
+class _FixturesWinProbabilitySourceResponseRequired(TypedDict):
     data: WinProbability
 
 
-class FixturesWinProbabilitySourceResponse(TypedDict):
+class FixturesWinProbabilitySourceResponse(_FixturesWinProbabilitySourceResponseRequired, total=False):
     """The answer of GET /v2/fixtures/{id}/win-probability/source."""
-    data: WinProbability
+    meta: FixturesWinProbabilitySourceMeta
+
+
+class FixturesWinProbabilitySourceMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/win-probability/source: paging and filter details."""
+    media: str | None
 
 
 class _FixturesShotmapResponseRequired(TypedDict):
@@ -4545,11 +4691,21 @@ class FixturesShotmapMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/shotmap: count, plus team or player in basketball, whichever the request named."""
     count: int
     team: str
+    media: str | None
 
 
-class FixturesFormResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/form."""
+class _FixturesFormResponseRequired(TypedDict):
     data: PregameForm
+
+
+class FixturesFormResponse(_FixturesFormResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/form."""
+    meta: FixturesFormMeta
+
+
+class FixturesFormMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/form: paging and filter details."""
+    media: str | None
 
 
 class _FixturesStandingsResponseRequired(TypedDict):
@@ -4575,16 +4731,35 @@ class FixturesStandingsMeta(TypedDict, total=False):
     overall: bool
     tieBreakRule: str | None
     scoreUnit: str | None
+    media: str | None
 
 
-class FixturesTeamFormResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/team-form."""
+class _FixturesTeamFormResponseRequired(TypedDict):
     data: TeamFormFixtures
 
 
-class FixturesStreaksResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/streaks."""
+class FixturesTeamFormResponse(_FixturesTeamFormResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/team-form."""
+    meta: FixturesTeamFormMeta
+
+
+class FixturesTeamFormMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/team-form: paging and filter details."""
+    media: str | None
+
+
+class _FixturesStreaksResponseRequired(TypedDict):
     data: Streaks
+
+
+class FixturesStreaksResponse(_FixturesStreaksResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/streaks."""
+    meta: FixturesStreaksMeta
+
+
+class FixturesStreaksMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/streaks: paging and filter details."""
+    media: str | None
 
 
 class _FixturesTeamHeatmapResponseRequired(TypedDict):
@@ -4600,6 +4775,7 @@ class FixturesTeamHeatmapMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/heatmap: team, count (outfield samples)."""
     team: str
     count: int
+    media: str | None
 
 
 class _FixturesHeatmapResponseRequired(TypedDict):
@@ -4615,11 +4791,21 @@ class FixturesHeatmapMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/heatmap/{playerId}: playerId, count."""
     playerId: int
     count: int
+    media: str | None
 
 
-class FixturesPlayerOfTheMatchResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/player-of-the-match."""
+class _FixturesPlayerOfTheMatchResponseRequired(TypedDict):
     data: PlayerOfTheMatch
+
+
+class FixturesPlayerOfTheMatchResponse(_FixturesPlayerOfTheMatchResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/player-of-the-match."""
+    meta: FixturesPlayerOfTheMatchMeta
+
+
+class FixturesPlayerOfTheMatchMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/player-of-the-match: paging and filter details."""
+    media: str | None
 
 
 class _FixturesPointSequenceResponseRequired(TypedDict):
@@ -4628,12 +4814,26 @@ class _FixturesPointSequenceResponseRequired(TypedDict):
 
 class FixturesPointSequenceResponse(_FixturesPointSequenceResponseRequired, total=False):
     """The answer of GET /v2/fixtures/{id}/point-sequence."""
-    meta: dict[str, Any]
+    meta: FixturesPointSequenceMeta
 
 
-class FixturesCurrentMeetingResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/current-meeting."""
+class FixturesPointSequenceMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/point-sequence: count."""
+    media: str | None
+
+
+class _FixturesCurrentMeetingResponseRequired(TypedDict):
     data: Fixture
+
+
+class FixturesCurrentMeetingResponse(_FixturesCurrentMeetingResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/current-meeting."""
+    meta: FixturesCurrentMeetingMeta
+
+
+class FixturesCurrentMeetingMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/current-meeting: paging and filter details."""
+    media: str | None
 
 
 class _FixturesPlayerActionsResponseRequired(TypedDict):
@@ -4649,6 +4849,7 @@ class FixturesPlayerActionsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/players/{playerId}/actions: playerId, count (total actions)."""
     playerId: int
     count: int
+    media: str | None
 
 
 class _FixturesSeriesResponseRequired(TypedDict):
@@ -4663,21 +4864,49 @@ class FixturesSeriesResponse(_FixturesSeriesResponseRequired, total=False):
 class FixturesSeriesMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/series: count."""
     count: int
+    media: str | None
 
 
-class FixturesAveragePositionsResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/average-positions."""
+class _FixturesAveragePositionsResponseRequired(TypedDict):
     data: AveragePositions
 
 
-class FixturesPointsResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/points."""
+class FixturesAveragePositionsResponse(_FixturesAveragePositionsResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/average-positions."""
+    meta: FixturesAveragePositionsMeta
+
+
+class FixturesAveragePositionsMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/average-positions: paging and filter details."""
+    media: str | None
+
+
+class _FixturesPointsResponseRequired(TypedDict):
     data: Points
 
 
-class FixturesScorecardResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/scorecard."""
+class FixturesPointsResponse(_FixturesPointsResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/points."""
+    meta: FixturesPointsMeta
+
+
+class FixturesPointsMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/points: paging and filter details."""
+    media: str | None
+
+
+class _FixturesScorecardResponseRequired(TypedDict):
     data: Scorecard
+
+
+class FixturesScorecardResponse(_FixturesScorecardResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/scorecard."""
+    meta: FixturesScorecardMeta
+
+
+class FixturesScorecardMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/scorecard: paging and filter details."""
+    media: str | None
 
 
 class _FixturesUmpiresResponseRequired(TypedDict):
@@ -4692,6 +4921,7 @@ class FixturesUmpiresResponse(_FixturesUmpiresResponseRequired, total=False):
 class FixturesUmpiresMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/umpires: count."""
     count: int
+    media: str | None
 
 
 class _FixturesWeatherResponseRequired(TypedDict):
@@ -4706,6 +4936,7 @@ class FixturesWeatherResponse(_FixturesWeatherResponseRequired, total=False):
 class FixturesWeatherMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/weather: count."""
     count: int
+    media: str | None
 
 
 class _FixturesGamesResponseRequired(TypedDict):
@@ -4720,6 +4951,7 @@ class FixturesGamesResponse(_FixturesGamesResponseRequired, total=False):
 class FixturesGamesMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/games: count."""
     count: int
+    media: str | None
 
 
 class _FixturesGameLineupsResponseRequired(TypedDict):
@@ -4734,6 +4966,7 @@ class FixturesGameLineupsResponse(_FixturesGameLineupsResponseRequired, total=Fa
 class FixturesGameLineupsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/games/{gameId}/lineups: gameId."""
     gameId: int
+    media: str | None
 
 
 class _FixturesGameBansResponseRequired(TypedDict):
@@ -4748,6 +4981,7 @@ class FixturesGameBansResponse(_FixturesGameBansResponseRequired, total=False):
 class FixturesGameBansMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/games/{gameId}/bans: gameId."""
     gameId: int
+    media: str | None
 
 
 class _FixturesGameStatisticsResponseRequired(TypedDict):
@@ -4762,6 +4996,7 @@ class FixturesGameStatisticsResponse(_FixturesGameStatisticsResponseRequired, to
 class FixturesGameStatisticsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/games/{gameId}/statistics: gameId."""
     gameId: int
+    media: str | None
 
 
 class _FixturesGameRoundsResponseRequired(TypedDict):
@@ -4776,6 +5011,7 @@ class FixturesGameRoundsResponse(_FixturesGameRoundsResponseRequired, total=Fals
 class FixturesGameRoundsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/games/{gameId}/rounds: gameId."""
     gameId: int
+    media: str | None
 
 
 class _FixturesPitchesResponseRequired(TypedDict):
@@ -4791,6 +5027,7 @@ class FixturesPitchesMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/at-bats/{atBatId}/pitches: atBatId, count."""
     atBatId: int
     count: int
+    media: str | None
 
 
 class _FixturesHighlightsResponseRequired(TypedDict):
@@ -4805,11 +5042,21 @@ class FixturesHighlightsResponse(_FixturesHighlightsResponseRequired, total=Fals
 class FixturesHighlightsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/highlights: count."""
     count: int
+    media: str | None
 
 
-class TeamsGetResponse(TypedDict):
-    """The answer of GET /v2/teams/{id}."""
+class _TeamsGetResponseRequired(TypedDict):
     data: TeamDetail
+
+
+class TeamsGetResponse(_TeamsGetResponseRequired, total=False):
+    """The answer of GET /v2/teams/{id}."""
+    meta: TeamsGetMeta
+
+
+class TeamsGetMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}: paging and filter details."""
+    media: str | None
 
 
 class _TeamsFixturesResponseRequired(TypedDict):
@@ -4827,6 +5074,7 @@ class TeamsFixturesMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _TeamsSquadResponseRequired(TypedDict):
@@ -4841,6 +5089,7 @@ class TeamsSquadResponse(_TeamsSquadResponseRequired, total=False):
 class TeamsSquadMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/squad: count."""
     count: int
+    media: str | None
 
 
 class _TeamsDepthChartResponseRequired(TypedDict):
@@ -4849,7 +5098,12 @@ class _TeamsDepthChartResponseRequired(TypedDict):
 
 class TeamsDepthChartResponse(_TeamsDepthChartResponseRequired, total=False):
     """The answer of GET /v2/teams/{id}/depth-chart."""
-    meta: dict[str, Any]
+    meta: TeamsDepthChartMeta
+
+
+class TeamsDepthChartMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/depth-chart: count."""
+    media: str | None
 
 
 class _TeamsTransfersResponseRequired(TypedDict):
@@ -4865,6 +5119,7 @@ class TeamsTransfersMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/transfers: arrivalCount, departureCount; historyFrom when your plan's window left older moves out."""
     arrivalCount: int
     departureCount: int
+    media: str | None
 
 
 class _TeamsStatisticsResponseRequired(TypedDict):
@@ -4881,6 +5136,7 @@ class TeamsStatisticsMeta(TypedDict, total=False):
     league: int
     season: int
     type: str
+    media: str | None
 
 
 class _TeamsStatisticRanksResponseRequired(TypedDict):
@@ -4897,6 +5153,7 @@ class TeamsStatisticRanksMeta(TypedDict, total=False):
     league: int
     season: int
     type: str
+    media: str | None
 
 
 class _TeamsGoalDistributionResponseRequired(TypedDict):
@@ -4913,6 +5170,7 @@ class TeamsGoalDistributionMeta(TypedDict, total=False):
     league: int
     season: int
     count: int
+    media: str | None
 
 
 class _TeamsRaceCareerResponseRequired(TypedDict):
@@ -4928,6 +5186,7 @@ class TeamsRaceCareerMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/race-career: count (number of seasons); historyFrom appears if your plan trimmed older seasons."""
     count: int
     historyFrom: str
+    media: str | None
 
 
 class _TeamsRaceSeasonsResponseRequired(TypedDict):
@@ -4936,7 +5195,12 @@ class _TeamsRaceSeasonsResponseRequired(TypedDict):
 
 class TeamsRaceSeasonsResponse(_TeamsRaceSeasonsResponseRequired, total=False):
     """The answer of GET /v2/teams/{id}/race-seasons."""
-    meta: dict[str, Any]
+    meta: TeamsRaceSeasonsMeta
+
+
+class TeamsRaceSeasonsMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/race-seasons: count."""
+    media: str | None
 
 
 class _TeamsRacesResponseRequired(TypedDict):
@@ -4953,6 +5217,7 @@ class TeamsRacesMeta(TypedDict, total=False):
     season: int
     count: int
     historyFrom: str
+    media: str | None
 
 
 class _TeamsStatisticsSeasonsResponseRequired(TypedDict):
@@ -4967,6 +5232,7 @@ class TeamsStatisticsSeasonsResponse(_TeamsStatisticsSeasonsResponseRequired, to
 class TeamsStatisticsSeasonsMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/statistics/seasons: count."""
     count: int
+    media: str | None
 
 
 class _TeamsTopPlayersSeasonsResponseRequired(TypedDict):
@@ -4981,6 +5247,7 @@ class TeamsTopPlayersSeasonsResponse(_TeamsTopPlayersSeasonsResponseRequired, to
 class TeamsTopPlayersSeasonsMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/top-players/seasons: count."""
     count: int
+    media: str | None
 
 
 class _TeamsStandingsSeasonsResponseRequired(TypedDict):
@@ -4995,6 +5262,7 @@ class TeamsStandingsSeasonsResponse(_TeamsStandingsSeasonsResponseRequired, tota
 class TeamsStandingsSeasonsMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/standings/seasons: count."""
     count: int
+    media: str | None
 
 
 class _TeamsYearStatisticsResponseRequired(TypedDict):
@@ -5010,6 +5278,7 @@ class TeamsYearStatisticsMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/year-statistics: year, count."""
     year: int
     count: int
+    media: str | None
 
 
 class _TeamsGrandSlamsResponseRequired(TypedDict):
@@ -5024,6 +5293,7 @@ class TeamsGrandSlamsResponse(_TeamsGrandSlamsResponseRequired, total=False):
 class TeamsGrandSlamsMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/grand-slams: count."""
     count: int
+    media: str | None
 
 
 class _TeamsLeaguesResponseRequired(TypedDict):
@@ -5038,6 +5308,7 @@ class TeamsLeaguesResponse(_TeamsLeaguesResponseRequired, total=False):
 class TeamsLeaguesMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/leagues: count."""
     count: int
+    media: str | None
 
 
 class _TeamsTrophiesResponseRequired(TypedDict):
@@ -5053,6 +5324,7 @@ class TeamsTrophiesMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/trophies: count (number of competitions), totalCount (overall trophy tally as the source counts it, or null if the source gives none)."""
     count: int
     totalCount: int | None
+    media: str | None
 
 
 class _TeamsPositionHistoryResponseRequired(TypedDict):
@@ -5069,11 +5341,21 @@ class TeamsPositionHistoryMeta(TypedDict, total=False):
     league: int
     season: int
     count: int
+    media: str | None
 
 
-class TeamsCareerStatisticsResponse(TypedDict):
-    """The answer of GET /v2/teams/{id}/career-statistics."""
+class _TeamsCareerStatisticsResponseRequired(TypedDict):
     data: FighterCareerStatistics
+
+
+class TeamsCareerStatisticsResponse(_TeamsCareerStatisticsResponseRequired, total=False):
+    """The answer of GET /v2/teams/{id}/career-statistics."""
+    meta: TeamsCareerStatisticsMeta
+
+
+class TeamsCareerStatisticsMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/career-statistics: paging and filter details."""
+    media: str | None
 
 
 class _TeamsRankingsResponseRequired(TypedDict):
@@ -5088,6 +5370,7 @@ class TeamsRankingsResponse(_TeamsRankingsResponseRequired, total=False):
 class TeamsRankingsMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/rankings: count."""
     count: int
+    media: str | None
 
 
 class _TeamsTopPlayersResponseRequired(TypedDict):
@@ -5108,11 +5391,21 @@ class TeamsTopPlayersMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
-class TeamsFeaturedFixtureResponse(TypedDict):
-    """The answer of GET /v2/teams/{id}/featured-fixture."""
+class _TeamsFeaturedFixtureResponseRequired(TypedDict):
     data: Fixture
+
+
+class TeamsFeaturedFixtureResponse(_TeamsFeaturedFixtureResponseRequired, total=False):
+    """The answer of GET /v2/teams/{id}/featured-fixture."""
+    meta: TeamsFeaturedFixtureMeta
+
+
+class TeamsFeaturedFixtureMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/featured-fixture: paging and filter details."""
+    media: str | None
 
 
 class _TeamsPerformanceResponseRequired(TypedDict):
@@ -5121,7 +5414,12 @@ class _TeamsPerformanceResponseRequired(TypedDict):
 
 class TeamsPerformanceResponse(_TeamsPerformanceResponseRequired, total=False):
     """The answer of GET /v2/teams/{id}/performance."""
-    meta: dict[str, Any]
+    meta: TeamsPerformanceMeta
+
+
+class TeamsPerformanceMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/performance: count, and historyFrom if your plan caused older matches to be dropped."""
+    media: str | None
 
 
 class _TeamsFeaturedPlayersResponseRequired(TypedDict):
@@ -5130,7 +5428,12 @@ class _TeamsFeaturedPlayersResponseRequired(TypedDict):
 
 class TeamsFeaturedPlayersResponse(_TeamsFeaturedPlayersResponseRequired, total=False):
     """The answer of GET /v2/teams/{id}/featured-players."""
-    meta: dict[str, Any]
+    meta: TeamsFeaturedPlayersMeta
+
+
+class TeamsFeaturedPlayersMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/featured-players: count."""
+    media: str | None
 
 
 class _TeamsRecentLeaguesResponseRequired(TypedDict):
@@ -5139,7 +5442,12 @@ class _TeamsRecentLeaguesResponseRequired(TypedDict):
 
 class TeamsRecentLeaguesResponse(_TeamsRecentLeaguesResponseRequired, total=False):
     """The answer of GET /v2/teams/{id}/recent-leagues."""
-    meta: dict[str, Any]
+    meta: TeamsRecentLeaguesMeta
+
+
+class TeamsRecentLeaguesMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/recent-leagues: count."""
+    media: str | None
 
 
 class _TeamsVideosResponseRequired(TypedDict):
@@ -5148,12 +5456,26 @@ class _TeamsVideosResponseRequired(TypedDict):
 
 class TeamsVideosResponse(_TeamsVideosResponseRequired, total=False):
     """The answer of GET /v2/teams/{id}/videos."""
-    meta: dict[str, Any]
+    meta: TeamsVideosMeta
 
 
-class PlayersGetResponse(TypedDict):
-    """The answer of GET /v2/players/{id}."""
+class TeamsVideosMeta(TypedDict, total=False):
+    """meta of GET /v2/teams/{id}/videos: count."""
+    media: str | None
+
+
+class _PlayersGetResponseRequired(TypedDict):
     data: Player
+
+
+class PlayersGetResponse(_PlayersGetResponseRequired, total=False):
+    """The answer of GET /v2/players/{id}."""
+    meta: PlayersGetMeta
+
+
+class PlayersGetMeta(TypedDict, total=False):
+    """meta of GET /v2/players/{id}: paging and filter details."""
+    media: str | None
 
 
 class _PlayersTransfersResponseRequired(TypedDict):
@@ -5168,6 +5490,7 @@ class PlayersTransfersResponse(_PlayersTransfersResponseRequired, total=False):
 class PlayersTransfersMeta(TypedDict, total=False):
     """meta of GET /v2/players/{id}/transfers: count; historyFrom when your plan's window left older moves out."""
     count: int
+    media: str | None
 
 
 class _TransfersListResponseRequired(TypedDict):
@@ -5190,6 +5513,7 @@ class TransfersListMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _PlayersSeasonsResponseRequired(TypedDict):
@@ -5204,6 +5528,7 @@ class PlayersSeasonsResponse(_PlayersSeasonsResponseRequired, total=False):
 class PlayersSeasonsMeta(TypedDict, total=False):
     """meta of GET /v2/players/{id}/seasons: count."""
     count: int
+    media: str | None
 
 
 class _PlayersFixturesResponseRequired(TypedDict):
@@ -5220,6 +5545,7 @@ class PlayersFixturesMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _PlayersStatisticsResponseRequired(TypedDict):
@@ -5236,6 +5562,7 @@ class PlayersStatisticsMeta(TypedDict, total=False):
     league: int
     season: int
     type: str
+    media: str | None
 
 
 class _PlayersShotChartResponseRequired(TypedDict):
@@ -5253,6 +5580,26 @@ class PlayersShotChartMeta(TypedDict, total=False):
     season: int
     type: str
     count: int
+    media: str | None
+
+
+class _PlayersPitchesResponseRequired(TypedDict):
+    data: SeasonPitches
+
+
+class PlayersPitchesResponse(_PlayersPitchesResponseRequired, total=False):
+    """The answer of GET /v2/players/{id}/pitches."""
+    meta: PlayersPitchesMeta
+
+
+class PlayersPitchesMeta(TypedDict, total=False):
+    """meta of GET /v2/players/{id}/pitches: league, season, role, type (as applied), count (number of pitches)."""
+    league: int
+    season: int
+    role: str
+    type: str
+    count: int
+    media: str | None
 
 
 class _LeaguesShootingZonesResponseRequired(TypedDict):
@@ -5269,6 +5616,7 @@ class LeaguesShootingZonesMeta(TypedDict, total=False):
     season: int
     per: str
     type: str
+    media: str | None
 
 
 class _PlayersStatisticsRankingsResponseRequired(TypedDict):
@@ -5286,6 +5634,7 @@ class PlayersStatisticsRankingsMeta(TypedDict, total=False):
     season: int
     type: str
     count: int
+    media: str | None
 
 
 class _PlayersPenaltiesResponseRequired(TypedDict):
@@ -5302,16 +5651,35 @@ class PlayersPenaltiesMeta(TypedDict, total=False):
     league: int
     season: int
     count: int
+    media: str | None
 
 
-class PlayersAttributesResponse(TypedDict):
-    """The answer of GET /v2/players/{id}/attributes."""
+class _PlayersAttributesResponseRequired(TypedDict):
     data: PlayerAttributes
 
 
-class PlayersCharacteristicsResponse(TypedDict):
-    """The answer of GET /v2/players/{id}/characteristics."""
+class PlayersAttributesResponse(_PlayersAttributesResponseRequired, total=False):
+    """The answer of GET /v2/players/{id}/attributes."""
+    meta: PlayersAttributesMeta
+
+
+class PlayersAttributesMeta(TypedDict, total=False):
+    """meta of GET /v2/players/{id}/attributes: paging and filter details."""
+    media: str | None
+
+
+class _PlayersCharacteristicsResponseRequired(TypedDict):
     data: PlayerCharacteristics
+
+
+class PlayersCharacteristicsResponse(_PlayersCharacteristicsResponseRequired, total=False):
+    """The answer of GET /v2/players/{id}/characteristics."""
+    meta: PlayersCharacteristicsMeta
+
+
+class PlayersCharacteristicsMeta(TypedDict, total=False):
+    """meta of GET /v2/players/{id}/characteristics: paging and filter details."""
+    media: str | None
 
 
 class _PlayersNationalTeamResponseRequired(TypedDict):
@@ -5326,6 +5694,7 @@ class PlayersNationalTeamResponse(_PlayersNationalTeamResponseRequired, total=Fa
 class PlayersNationalTeamMeta(TypedDict, total=False):
     """meta of GET /v2/players/{id}/national-team: count."""
     count: int
+    media: str | None
 
 
 class _PlayersCareerResponseRequired(TypedDict):
@@ -5341,6 +5710,7 @@ class PlayersCareerMeta(TypedDict, total=False):
     """meta of GET /v2/players/{id}/career: count; historyFrom is added if your plan excluded older seasons."""
     count: int
     historyFrom: str
+    media: str | None
 
 
 class _PlayersLastYearResponseRequired(TypedDict):
@@ -5349,7 +5719,12 @@ class _PlayersLastYearResponseRequired(TypedDict):
 
 class PlayersLastYearResponse(_PlayersLastYearResponseRequired, total=False):
     """The answer of GET /v2/players/{id}/last-year."""
-    meta: dict[str, Any]
+    meta: PlayersLastYearMeta
+
+
+class PlayersLastYearMeta(TypedDict, total=False):
+    """meta of GET /v2/players/{id}/last-year: count (lines), and historyFrom if your plan caused older lines to be dropped."""
+    media: str | None
 
 
 class _PlayersVideosResponseRequired(TypedDict):
@@ -5358,7 +5733,12 @@ class _PlayersVideosResponseRequired(TypedDict):
 
 class PlayersVideosResponse(_PlayersVideosResponseRequired, total=False):
     """The answer of GET /v2/players/{id}/videos."""
-    meta: dict[str, Any]
+    meta: PlayersVideosMeta
+
+
+class PlayersVideosMeta(TypedDict, total=False):
+    """meta of GET /v2/players/{id}/videos: count."""
+    media: str | None
 
 
 class _PlayersHeatmapResponseRequired(TypedDict):
@@ -5375,6 +5755,7 @@ class PlayersHeatmapMeta(TypedDict, total=False):
     league: int
     season: int
     count: int
+    media: str | None
 
 
 class _PlayersRatingsResponseRequired(TypedDict):
@@ -5391,11 +5772,21 @@ class PlayersRatingsMeta(TypedDict, total=False):
     league: int
     season: int
     count: int
+    media: str | None
 
 
-class LeaguesGetResponse(TypedDict):
-    """The answer of GET /v2/leagues/{id}."""
+class _LeaguesGetResponseRequired(TypedDict):
     data: LeagueDetail
+
+
+class LeaguesGetResponse(_LeaguesGetResponseRequired, total=False):
+    """The answer of GET /v2/leagues/{id}."""
+    meta: LeaguesGetMeta
+
+
+class LeaguesGetMeta(TypedDict, total=False):
+    """meta of GET /v2/leagues/{id}: paging and filter details."""
+    media: str | None
 
 
 class _LeaguesSeasonsResponseRequired(TypedDict):
@@ -5410,6 +5801,7 @@ class LeaguesSeasonsResponse(_LeaguesSeasonsResponseRequired, total=False):
 class LeaguesSeasonsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/seasons: count."""
     count: int
+    media: str | None
 
 
 class _LeaguesChampionsResponseRequired(TypedDict):
@@ -5424,6 +5816,7 @@ class LeaguesChampionsResponse(_LeaguesChampionsResponseRequired, total=False):
 class LeaguesChampionsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/champions: count."""
     count: int
+    media: str | None
 
 
 class _LeaguesVenuesResponseRequired(TypedDict):
@@ -5439,6 +5832,7 @@ class LeaguesVenuesMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/venues: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _LeaguesCalendarResponseRequired(TypedDict):
@@ -5455,6 +5849,7 @@ class LeaguesCalendarMeta(TypedDict, total=False):
     season: int
     count: int
     fixtureCount: int
+    media: str | None
 
 
 class _LeaguesPlayerOfTheSeasonHistoryResponseRequired(TypedDict):
@@ -5470,6 +5865,7 @@ class LeaguesPlayerOfTheSeasonHistoryMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/player-of-the-season/history: count, plus historyFrom if your plan’s history window removed older seasons."""
     count: int
     historyFrom: str
+    media: str | None
 
 
 class _LeaguesTeamsResponseRequired(TypedDict):
@@ -5485,6 +5881,7 @@ class LeaguesTeamsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/teams: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _LeaguesSeasonResponseRequired(TypedDict):
@@ -5499,6 +5896,7 @@ class LeaguesSeasonResponse(_LeaguesSeasonResponseRequired, total=False):
 class LeaguesSeasonMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/seasons/{seasonId}: season."""
     season: int
+    media: str | None
 
 
 class _LeaguesStandingsResponseRequired(TypedDict):
@@ -5521,6 +5919,7 @@ class LeaguesStandingsMeta(TypedDict, total=False):
     overall: bool
     tieBreakRule: str | None
     scoreUnit: str | None
+    media: str | None
 
 
 class _LeaguesRoundsResponseRequired(TypedDict):
@@ -5535,6 +5934,7 @@ class LeaguesRoundsResponse(_LeaguesRoundsResponseRequired, total=False):
 class LeaguesRoundsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/rounds: season."""
     season: int
+    media: str | None
 
 
 class _LeaguesFixturesResponseRequired(TypedDict):
@@ -5557,6 +5957,7 @@ class LeaguesFixturesMeta(TypedDict, total=False):
     count: int
     hasNextPage: bool
     historyFrom: str
+    media: str | None
 
 
 class _LeaguesTopPlayersResponseRequired(TypedDict):
@@ -5577,6 +5978,7 @@ class LeaguesTopPlayersMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _LeaguesTopPerformancesResponseRequired(TypedDict):
@@ -5594,6 +5996,7 @@ class LeaguesTopPerformancesMeta(TypedDict, total=False):
     type: str
     category: str | None
     count: int
+    media: str | None
 
 
 class _LeaguesDraftResponseRequired(TypedDict):
@@ -5610,6 +6013,7 @@ class LeaguesDraftMeta(TypedDict, total=False):
     year: int
     round: int
     count: int
+    media: str | None
 
 
 class _LeaguesDraftInfoResponseRequired(TypedDict):
@@ -5624,6 +6028,7 @@ class LeaguesDraftInfoResponse(_LeaguesDraftInfoResponseRequired, total=False):
 class LeaguesDraftInfoMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/draft/info: season."""
     season: int
+    media: str | None
 
 
 class _LeaguesTransfersResponseRequired(TypedDict):
@@ -5641,6 +6046,7 @@ class LeaguesTransfersMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _LeaguesSeasonChampionsResponseRequired(TypedDict):
@@ -5655,6 +6061,7 @@ class LeaguesSeasonChampionsResponse(_LeaguesSeasonChampionsResponseRequired, to
 class LeaguesSeasonChampionsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/season-champions: season."""
     season: int
+    media: str | None
 
 
 class _LeaguesAwardsResponseRequired(TypedDict):
@@ -5670,6 +6077,7 @@ class LeaguesAwardsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/awards: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _LeaguesAwardTeamsResponseRequired(TypedDict):
@@ -5685,6 +6093,7 @@ class LeaguesAwardTeamsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/award-teams: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _LeaguesAwardTeamResponseRequired(TypedDict):
@@ -5699,6 +6108,7 @@ class LeaguesAwardTeamResponse(_LeaguesAwardTeamResponseRequired, total=False):
 class LeaguesAwardTeamMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/award-teams/{teamId}: count (players in the team)."""
     count: int
+    media: str | None
 
 
 class _LeaguesGroupsResponseRequired(TypedDict):
@@ -5714,6 +6124,7 @@ class LeaguesGroupsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/groups: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _LeaguesGroupFixturesResponseRequired(TypedDict):
@@ -5730,6 +6141,7 @@ class LeaguesGroupFixturesMeta(TypedDict, total=False):
     season: int
     group: int
     count: int
+    media: str | None
 
 
 class _LeaguesVenueFixturesResponseRequired(TypedDict):
@@ -5748,6 +6160,7 @@ class LeaguesVenueFixturesMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _LeaguesInjuriesResponseRequired(TypedDict):
@@ -5763,6 +6176,7 @@ class LeaguesInjuriesMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/injuries: league, count."""
     league: int
     count: int
+    media: str | None
 
 
 class _LeaguesRecentPerformancesResponseRequired(TypedDict):
@@ -5779,6 +6193,7 @@ class LeaguesRecentPerformancesMeta(TypedDict, total=False):
     league: int
     order: str
     count: int
+    media: str | None
 
 
 class _LeaguesTopTeamsResponseRequired(TypedDict):
@@ -5799,6 +6214,7 @@ class LeaguesTopTeamsMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _LeaguesPlayerStatisticsResponseRequired(TypedDict):
@@ -5822,6 +6238,7 @@ class LeaguesPlayerStatisticsMeta(TypedDict, total=False):
     count: int
     pageCount: int
     hasNextPage: bool
+    media: str | None
 
 
 class _LeaguesCupTreesResponseRequired(TypedDict):
@@ -5837,6 +6254,7 @@ class LeaguesCupTreesMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/cup-trees: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _LeaguesTeamOfTheWeekPeriodsResponseRequired(TypedDict):
@@ -5852,6 +6270,7 @@ class LeaguesTeamOfTheWeekPeriodsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/team-of-the-week/periods: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _LeaguesTeamOfTheWeekResponseRequired(TypedDict):
@@ -5868,6 +6287,7 @@ class LeaguesTeamOfTheWeekMeta(TypedDict, total=False):
     season: int
     period: int
     count: int
+    media: str | None
 
 
 class _LeaguesFeaturedFixturesResponseRequired(TypedDict):
@@ -5882,6 +6302,7 @@ class LeaguesFeaturedFixturesResponse(_LeaguesFeaturedFixturesResponseRequired, 
 class LeaguesFeaturedFixturesMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/featured-fixtures: count."""
     count: int
+    media: str | None
 
 
 class _LeaguesPlayerOfTheSeasonResponseRequired(TypedDict):
@@ -5896,6 +6317,7 @@ class LeaguesPlayerOfTheSeasonResponse(_LeaguesPlayerOfTheSeasonResponseRequired
 class LeaguesPlayerOfTheSeasonMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/player-of-the-season: season."""
     season: int
+    media: str | None
 
 
 class _LeaguesPlayerOfTheSeasonRaceResponseRequired(TypedDict):
@@ -5911,6 +6333,7 @@ class LeaguesPlayerOfTheSeasonRaceMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/player-of-the-season/race: season, count."""
     season: int
     count: int
+    media: str | None
 
 
 class _RankingsListResponseRequired(TypedDict):
@@ -5926,6 +6349,7 @@ class RankingsListMeta(TypedDict, total=False):
     """meta of GET /v2/rankings: count, and sport when a sport filter was applied."""
     sport: str
     count: int
+    media: str | None
 
 
 class _RankingsGetResponseRequired(TypedDict):
@@ -5942,6 +6366,7 @@ class RankingsGetMeta(TypedDict, total=False):
     type: str
     updatedAt: str | None
     count: int
+    media: str | None
 
 
 class _CategoriesListResponseRequired(TypedDict):
@@ -5958,6 +6383,7 @@ class CategoriesListMeta(TypedDict, total=False):
     sport: str
     kind: SportKind
     count: int
+    media: str | None
 
 
 class _CategoriesCalendarResponseRequired(TypedDict):
@@ -5974,6 +6400,7 @@ class CategoriesCalendarMeta(TypedDict, total=False):
     category: int
     month: str
     count: int
+    media: str | None
 
 
 class _LeaguesListResponseRequired(TypedDict):
@@ -5993,6 +6420,7 @@ class LeaguesListMeta(TypedDict, total=False):
     categoryIds: list[int]
     count: int
     complete: bool
+    media: str | None
 
 
 class _LeaguesPopularResponseRequired(TypedDict):
@@ -6009,6 +6437,7 @@ class LeaguesPopularMeta(TypedDict, total=False):
     sport: str
     country: str | None
     count: int
+    media: str | None
 
 
 class _RacesCalendarResponseRequired(TypedDict):
@@ -6025,6 +6454,7 @@ class RacesCalendarMeta(TypedDict, total=False):
     sport: str
     month: str
     count: int
+    media: str | None
 
 
 class _RacesListResponseRequired(TypedDict):
@@ -6045,11 +6475,21 @@ class RacesListMeta(TypedDict, total=False):
     tz: str
     utcFrom: str
     utcTo: str
+    media: str | None
 
 
-class RacesGetResponse(TypedDict):
-    """The answer of GET /v2/races/{id}."""
+class _RacesGetResponseRequired(TypedDict):
     data: Race
+
+
+class RacesGetResponse(_RacesGetResponseRequired, total=False):
+    """The answer of GET /v2/races/{id}."""
+    meta: RacesGetMeta
+
+
+class RacesGetMeta(TypedDict, total=False):
+    """meta of GET /v2/races/{id}: paging and filter details."""
+    media: str | None
 
 
 class _RacesSessionsResponseRequired(TypedDict):
@@ -6065,6 +6505,7 @@ class RacesSessionsMeta(TypedDict, total=False):
     """meta of GET /v2/races/{id}/sessions: race, count."""
     race: int
     count: int
+    media: str | None
 
 
 class _RacesResultsResponseRequired(TypedDict):
@@ -6081,6 +6522,7 @@ class RacesResultsMeta(TypedDict, total=False):
     race: int
     session: int | None
     count: int
+    media: str | None
 
 
 class _RacesLapsResponseRequired(TypedDict):
@@ -6097,6 +6539,7 @@ class RacesLapsMeta(TypedDict, total=False):
     race: int
     session: int | None
     count: int
+    media: str | None
 
 
 class _RacesOddsResponseRequired(TypedDict):
@@ -6111,6 +6554,7 @@ class RacesOddsResponse(_RacesOddsResponseRequired, total=False):
 class RacesOddsMeta(TypedDict, total=False):
     """meta of GET /v2/races/{id}/odds: count (number of markets)."""
     count: int
+    media: str | None
 
 
 class _SeriesListResponseRequired(TypedDict):
@@ -6126,11 +6570,21 @@ class SeriesListMeta(TypedDict, total=False):
     """meta of GET /v2/series: category, count."""
     category: int
     count: int
+    media: str | None
 
 
-class SeriesGetResponse(TypedDict):
-    """The answer of GET /v2/series/{id}."""
+class _SeriesGetResponseRequired(TypedDict):
     data: SeriesRef
+
+
+class SeriesGetResponse(_SeriesGetResponseRequired, total=False):
+    """The answer of GET /v2/series/{id}."""
+    meta: SeriesGetMeta
+
+
+class SeriesGetMeta(TypedDict, total=False):
+    """meta of GET /v2/series/{id}: paging and filter details."""
+    media: str | None
 
 
 class _SeriesSeasonsResponseRequired(TypedDict):
@@ -6145,6 +6599,7 @@ class SeriesSeasonsResponse(_SeriesSeasonsResponseRequired, total=False):
 class SeriesSeasonsMeta(TypedDict, total=False):
     """meta of GET /v2/series/{id}/seasons: count."""
     count: int
+    media: str | None
 
 
 class _SeriesRacesResponseRequired(TypedDict):
@@ -6161,6 +6616,7 @@ class SeriesRacesMeta(TypedDict, total=False):
     season: int
     count: int
     historyFrom: str
+    media: str | None
 
 
 class _SeriesStandingsResponseRequired(TypedDict):
@@ -6178,6 +6634,7 @@ class SeriesStandingsMeta(TypedDict, total=False):
     type: str
     count: int
     figuresSource: str
+    media: str | None
 
 
 class _SeriesRaceStandingsResponseRequired(TypedDict):
@@ -6194,6 +6651,7 @@ class SeriesRaceStandingsMeta(TypedDict, total=False):
     season: int
     type: str
     count: int
+    media: str | None
 
 
 class _RefereesGetResponseRequired(TypedDict):
@@ -6208,6 +6666,7 @@ class RefereesGetResponse(_RefereesGetResponseRequired, total=False):
 class RefereesGetMeta(TypedDict, total=False):
     """meta of GET /v2/referees/{id}: competitionCount."""
     competitionCount: int
+    media: str | None
 
 
 class _RefereesFixturesResponseRequired(TypedDict):
@@ -6226,11 +6685,21 @@ class RefereesFixturesMeta(TypedDict, total=False):
     count: int
     hasNextPage: bool
     historyFrom: str
+    media: str | None
 
 
-class AgenciesGetResponse(TypedDict):
-    """The answer of GET /v2/agencies/{id}."""
+class _AgenciesGetResponseRequired(TypedDict):
     data: AgencyDetail
+
+
+class AgenciesGetResponse(_AgenciesGetResponseRequired, total=False):
+    """The answer of GET /v2/agencies/{id}."""
+    meta: AgenciesGetMeta
+
+
+class AgenciesGetMeta(TypedDict, total=False):
+    """meta of GET /v2/agencies/{id}: paging and filter details."""
+    media: str | None
 
 
 class _AgenciesPlayersResponseRequired(TypedDict):
@@ -6245,6 +6714,7 @@ class AgenciesPlayersResponse(_AgenciesPlayersResponseRequired, total=False):
 class AgenciesPlayersMeta(TypedDict, total=False):
     """meta of GET /v2/agencies/{id}/players: count."""
     count: int
+    media: str | None
 
 
 class _AgenciesTransfersResponseRequired(TypedDict):
@@ -6259,6 +6729,7 @@ class AgenciesTransfersResponse(_AgenciesTransfersResponseRequired, total=False)
 class AgenciesTransfersMeta(TypedDict, total=False):
     """meta of GET /v2/agencies/{id}/transfers: count; historyFrom when your plan's window left older moves out."""
     count: int
+    media: str | None
 
 
 class _AgenciesContractsResponseRequired(TypedDict):
@@ -6273,6 +6744,7 @@ class AgenciesContractsResponse(_AgenciesContractsResponseRequired, total=False)
 class AgenciesContractsMeta(TypedDict, total=False):
     """meta of GET /v2/agencies/{id}/contracts: count."""
     count: int
+    media: str | None
 
 
 class _AgenciesSeasonStatsResponseRequired(TypedDict):
@@ -6287,6 +6759,7 @@ class AgenciesSeasonStatsResponse(_AgenciesSeasonStatsResponseRequired, total=Fa
 class AgenciesSeasonStatsMeta(TypedDict, total=False):
     """meta of GET /v2/agencies/{id}/season-stats: count."""
     count: int
+    media: str | None
 
 
 class _ManagersGetResponseRequired(TypedDict):
@@ -6301,6 +6774,7 @@ class ManagersGetResponse(_ManagersGetResponseRequired, total=False):
 class ManagersGetMeta(TypedDict, total=False):
     """meta of GET /v2/managers/{id}: stintCount."""
     stintCount: int
+    media: str | None
 
 
 class _ManagersFixturesResponseRequired(TypedDict):
@@ -6319,11 +6793,21 @@ class ManagersFixturesMeta(TypedDict, total=False):
     count: int
     hasNextPage: bool
     historyFrom: str
+    media: str | None
 
 
-class VenuesGetResponse(TypedDict):
-    """The answer of GET /v2/venues/{id}."""
+class _VenuesGetResponseRequired(TypedDict):
     data: VenueProfile
+
+
+class VenuesGetResponse(_VenuesGetResponseRequired, total=False):
+    """The answer of GET /v2/venues/{id}."""
+    meta: VenuesGetMeta
+
+
+class VenuesGetMeta(TypedDict, total=False):
+    """meta of GET /v2/venues/{id}: paging and filter details."""
+    media: str | None
 
 
 class _VenuesFixturesResponseRequired(TypedDict):
@@ -6343,6 +6827,7 @@ class VenuesFixturesMeta(TypedDict, total=False):
     count: int
     hasNextPage: bool
     historyFrom: str
+    media: str | None
 
 
 class _SearchQueryResponseRequired(TypedDict):
@@ -6361,6 +6846,7 @@ class SearchQueryMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    media: str | None
 
 
 class _FixturesOddsResponseRequired(TypedDict):
@@ -6375,11 +6861,21 @@ class FixturesOddsResponse(_FixturesOddsResponseRequired, total=False):
 class FixturesOddsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/odds: count (number of markets)."""
     count: int
+    media: str | None
 
 
-class FixturesWinningOddsResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/odds/winning."""
+class _FixturesWinningOddsResponseRequired(TypedDict):
     data: WinningOdds
+
+
+class FixturesWinningOddsResponse(_FixturesWinningOddsResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/odds/winning."""
+    meta: FixturesWinningOddsMeta
+
+
+class FixturesWinningOddsMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/odds/winning: paging and filter details."""
+    media: str | None
 
 
 class _FixturesStreakOddsResponseRequired(TypedDict):
@@ -6394,6 +6890,7 @@ class FixturesStreakOddsResponse(_FixturesStreakOddsResponseRequired, total=Fals
 class FixturesStreakOddsMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/odds/streaks: count (markets across both lists together)."""
     count: int
+    media: str | None
 
 
 class _LeaguesOddsResponseRequired(TypedDict):
@@ -6402,7 +6899,12 @@ class _LeaguesOddsResponseRequired(TypedDict):
 
 class LeaguesOddsResponse(_LeaguesOddsResponseRequired, total=False):
     """The answer of GET /v2/leagues/{id}/odds."""
-    meta: dict[str, Any]
+    meta: LeaguesOddsMeta
+
+
+class LeaguesOddsMeta(TypedDict, total=False):
+    """meta of GET /v2/leagues/{id}/odds: season, count (number of markets)."""
+    media: str | None
 
 
 class _OddsListResponseRequired(TypedDict):
@@ -6422,11 +6924,21 @@ class OddsListMeta(TypedDict, total=False):
     tz: str
     utcFrom: str
     utcTo: str
+    media: str | None
 
 
-class TrackingGetResponse(TypedDict):
-    """The answer of GET /v2/fixtures/{id}/tracking."""
+class _TrackingGetResponseRequired(TypedDict):
     data: TrackingSummary
+
+
+class TrackingGetResponse(_TrackingGetResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/tracking."""
+    meta: TrackingGetMeta
+
+
+class TrackingGetMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/tracking: paging and filter details."""
+    media: str | None
 
 
 class _TrackingBallResponseRequired(TypedDict):
@@ -6443,6 +6955,7 @@ class TrackingBallMeta(TypedDict, total=False):
     count: int
     hasNextPage: bool
     next: str | None
+    media: str | None
 
 
 class _TrackingEventsResponseRequired(TypedDict):
@@ -6460,6 +6973,7 @@ class TrackingEventsMeta(TypedDict, total=False):
     count: int
     total: int
     hasNextPage: bool
+    media: str | None
 
 
 class _TrackingTimelineResponseRequired(TypedDict):
@@ -6474,11 +6988,21 @@ class TrackingTimelineResponse(_TrackingTimelineResponseRequired, total=False):
 class TrackingTimelineMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/tracking/timeline: count."""
     count: int
+    media: str | None
 
 
-class ExportsCreateResponse(TypedDict):
-    """The answer of POST /v2/exports."""
+class _ExportsCreateResponseRequired(TypedDict):
     data: Export
+
+
+class ExportsCreateResponse(_ExportsCreateResponseRequired, total=False):
+    """The answer of POST /v2/exports."""
+    meta: ExportsCreateMeta
+
+
+class ExportsCreateMeta(TypedDict, total=False):
+    """meta of POST /v2/exports: paging and filter details."""
+    media: str | None
 
 
 class _ExportsListResponseRequired(TypedDict):
@@ -6493,8 +7017,18 @@ class ExportsListResponse(_ExportsListResponseRequired, total=False):
 class ExportsListMeta(TypedDict, total=False):
     """meta of GET /v2/exports: count."""
     count: int
+    media: str | None
 
 
-class ExportsGetResponse(TypedDict):
-    """The answer of GET /v2/exports/{id}."""
+class _ExportsGetResponseRequired(TypedDict):
     data: Export
+
+
+class ExportsGetResponse(_ExportsGetResponseRequired, total=False):
+    """The answer of GET /v2/exports/{id}."""
+    meta: ExportsGetMeta
+
+
+class ExportsGetMeta(TypedDict, total=False):
+    """meta of GET /v2/exports/{id}: paging and filter details."""
+    media: str | None

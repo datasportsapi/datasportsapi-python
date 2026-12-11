@@ -763,6 +763,14 @@ class PlayersResource(_Resource):
         """
         return self._client._request("GET", f"/v2/players/{_p(id)}/shot-chart", {"league": league, "season": season, "type": type}, None)
 
+    def pitches(self, id: int | str, *, league: int, season: int, role: Literal["batter", "pitcher"], type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw"] | None = None) -> t.PlayersPitchesResponse:
+        """Season pitches.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/players/pitches/
+        """
+        return self._client._request("GET", f"/v2/players/{_p(id)}/pitches", {"league": league, "season": season, "role": role, "type": type}, None)
+
     def statistics_rankings(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw"] | None = None) -> t.PlayersStatisticsRankingsResponse:
         """Season rankings.
 
@@ -2381,6 +2389,14 @@ class AsyncPlayersResource(_Resource):
         Docs: https://datasportsapi.com/docs/players/shot-chart/
         """
         return await self._client._request("GET", f"/v2/players/{_p(id)}/shot-chart", {"league": league, "season": season, "type": type}, None)
+
+    async def pitches(self, id: int | str, *, league: int, season: int, role: Literal["batter", "pitcher"], type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw"] | None = None) -> t.PlayersPitchesResponse:
+        """Season pitches.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/players/pitches/
+        """
+        return await self._client._request("GET", f"/v2/players/{_p(id)}/pitches", {"league": league, "season": season, "role": role, "type": type}, None)
 
     async def statistics_rankings(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw"] | None = None) -> t.PlayersStatisticsRankingsResponse:
         """Season rankings.
