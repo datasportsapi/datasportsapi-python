@@ -955,6 +955,12 @@ class PointSet(TypedDict):
     points: list[RallyPoint]
 
 
+class TennisFault(TypedDict):
+    """The serve and the call on a tennis fault row (tracked play-by-play; since 2026-12-12)."""
+    serve: str | None
+    reason: str | None
+
+
 class TennisGame(TypedDict):
     """A single game within a tennis set."""
     number: int
@@ -1146,6 +1152,7 @@ class MatchFormat(TypedDict):
     bestOfSets: int | None
     bestOfLegs: int | None
     bestOfGames: int | None
+    gameAdvantage: Side | None
     periodScores: EsportsPeriodScores | None
 
 
@@ -1178,6 +1185,7 @@ class WeatherObservation(TypedDict):
     cloudCoverPercent: float | None
     windSpeedKmh: float | None
     windDirection: str | None
+    precipitationMm: float | None
 
 
 class EsportsGames(TypedDict):
@@ -1876,6 +1884,10 @@ class Circuit(TypedDict):
     country: Country | None
     lengthMeters: int | None
     image: str | None
+    trackType: OvalTrackType | None
+    banking: str | None
+    frontstretchMeters: int | None
+    backstretchMeters: int | None
 
 
 class Race(TypedDict):
@@ -1896,6 +1908,7 @@ class Race(TypedDict):
     distanceMeters: int | None
     category: str | None
     winner: TeamRef | None
+    hasTeamResults: bool | None
 
 
 class RaceSessions(TypedDict):
@@ -1929,6 +1942,7 @@ class RaceSummary(TypedDict):
     distanceMeters: int | None
     category: str | None
     winner: TeamRef | None
+    hasTeamResults: bool | None
 
 
 class RaceSession(TypedDict):
@@ -1952,6 +1966,8 @@ class RaceSession(TypedDict):
     safetyCar: bool | None
     winner: TeamRef | None
     stats: RaceSessionStats | None
+    rallyDay: Weekday | None
+    raceFormat: RaceFormat | None
     parts: list[RaceSessionPart]
 
 
@@ -3008,7 +3024,18 @@ class MotorsportInfo(TypedDict):
     constructor: TeamRef | None
     chassis: str | None
     engine: str | None
-    drivers: list[TeamRef]
+    drivers: list[MotorsportDriverRef]
+
+
+class MotorsportDriverRef(TypedDict):
+    """A driver listed under a constructor: a TeamRef (/v2/teams/{id}) with his race number."""
+    id: int
+    name: str
+    slug: str | None
+    shortName: str | None
+    code: str | None
+    image: str | None
+    racingNumber: int | None
 
 
 _ActivePeriodRequired = TypedDict("_ActivePeriodRequired", {"from": "int", "to": "int | None"})
@@ -3050,6 +3077,16 @@ class RaceSessionStats(TypedDict):
     cautions: int | None
     cautionLaps: int | None
     durationSeconds: int | None
+    distanceCompletedMeters: int | None
+
+
+class RaceFormat(TypedDict):
+    """How a NASCAR race is run (since 2026-12-12)."""
+    stageCount: int | None
+    playoffRace: bool | None
+    poleAwarded: bool | None
+    restrictorPlate: bool | None
+    purseUsd: float | None
 
 
 class PlotPoint(TypedDict):
@@ -3322,6 +3359,8 @@ class TrackingSummary(TypedDict):
     complete: bool
     startedAt: str | None
     ballFrames: int
+    scoutSpots: int
+    rallyEvents: int
     events: int
     timelineEvents: int
 
@@ -3334,10 +3373,50 @@ class TrackingSpot(TypedDict):
 
 
 class BallFrame(TypedDict):
-    """One position from the live ball track (tennis and football)."""
+    """One ball position. Football and tennis: a point on the live ball track. Basketball (since 2026-12-11): a scout spot, the place where the source's scout most recently marked the ball, with its own timestamp; spots come a few seconds apart during play (no continuous track, and nothing while play is paused), only for matches whose scout marks the ball (KBL, for one). They use the same court frame as the timeline and tracked events: 0–100, home shooting towards x = 100 in every period, y running as in those."""
     at: str
     x: float | None
     y: float | None
+    side: Side | None
+
+
+class ScoutSpot(TypedDict):
+    """One puck spot inside a ScoutSpots set."""
+    x: float
+    y: float
+    side: Side
+
+
+class ScoutSpots(TypedDict):
+    """Ice hockey (since 2026-12-11): the scout's recent puck positions as one set, as the source's live tracker draws them: at most 4, freshest first, each tagged with the side holding the puck. Every second or two of play a new set replaces the last. It is not a track: only the set has a time (at), the spots have none, so do not interpolate between them."""
+    at: str
+    spots: list[ScoutSpot]
+
+
+class RallyBall(TypedDict):
+    """Ball position in the table's frame (the home player's end is x = 0 in all games)."""
+    x: float
+    y: float
+    z: float
+
+
+class RallyPlayer(TypedDict):
+    """Where a player stood, in the table's frame."""
+    x: float
+    y: float
+
+
+class RallyEvent(TypedDict):
+    """Table tennis (since 2026-12-12): one step in a rally, the way the source's live tracker draws it — serve, bounce on the table, net, let, or end of the rally — together with where both players stood. Expect about one per second of play, for matches whose tracker draws rallies (Czech Liga Pro and WTT, for example). Home is always at x = 0, whichever end the player really plays from."""
+    key: str
+    at: str
+    type: RallyEventType
+    game: int
+    rally: int
+    side: Side | None
+    ball: RallyBall | None
+    home: RallyPlayer | None
+    away: RallyPlayer | None
 
 
 class TrackedEvent(TypedDict):
@@ -3364,6 +3443,7 @@ class TrackedEvent(TypedDict):
     pointOutcome: str | None
     shots: int | None
     violation: TennisViolation | None
+    fault: TennisFault | None
 
 
 class TrackedPlayer(TypedDict):
@@ -3409,6 +3489,7 @@ class TimelineEvent(TypedDict):
     americanFootball: TimelineAmericanFootball | None
     baseball: TimelineBaseball | None
     freeThrow: TimelineFreeThrow | None
+    basketball: TimelineBasketball | None
 
 
 class TimelineDarts(TypedDict):
@@ -3473,6 +3554,15 @@ class TimelineFreeThrow(TypedDict):
     number: int | None
 
 
+class TimelineBasketball(TypedDict):
+    """Extra basketball detail on a timeline event (since 2026-12-12): rebound side, foul kind, turnover cause, video-review result and player position. Any field that does not fit the event is null, and the object itself is null for events with none."""
+    rebound: BasketballRebound | None
+    reason: str | None
+    reasonName: str | None
+    review: BasketballReviewOutcome | None
+    playerPosition: str | None
+
+
 class BaseballBases(TypedDict):
     """The three bases and whether a runner stands on each."""
     first: bool
@@ -3493,6 +3583,8 @@ class TrackingSnapshot(TypedDict):
     ball: list[BallFrame]
     events: list[TrackedEvent]
     timeline: list[TimelineEvent]
+    spots: ScoutSpots | None
+    rally: list[RallyEvent]
 
 
 class WsWelcome(TypedDict):
@@ -3603,6 +3695,17 @@ class WsPoints(TypedDict):
     innings: list[InningsChange]
 
 
+class WsGames(TypedDict):
+    """On the fixture:{id} channel of an esports fixture (since 2026-12-12), sent when the games (maps) list differs from the last one: a map begins or finishes, a map's score (rounds, kills) moves, or the source supplies a finished map's half scores and opening side (typically 20–35 minutes after the map). The frame holds the entire list, the same as GET /v2/fixtures/{id}/games. The server refreshes it every 10 s while the series is live and watched, after each finished map until the source completes it, and whenever a REST read saves a fresh copy. Fetch GET /v2/fixtures/{id}/games before the first frame."""
+    type: Literal["games"]
+    channel: str
+    seq: int
+    ts: int
+    id: int
+    sport: str
+    games: list[EsportsGame]
+
+
 class WsMomentum(TypedDict):
     """On fixture:{id} channels for football fixtures in play: the momentum graph has changed. The frame holds the complete object as returned by GET /v2/fixtures/{id}/momentum; with one point per minute, expect roughly one frame a minute. While anyone is subscribed the server checks every 10 s (since 2026-11-20), and once more after full time, and only sends a frame if something changed."""
     type: Literal["momentum"]
@@ -3705,6 +3808,30 @@ class WsTimelineEvent(TypedDict):
     op: TimelineOp
     key: str
     event: TimelineEvent | None
+
+
+class WsScoutSpots(TypedDict):
+    """On tracking:{fixtureId} (since 2026-12-11): ice hockey, a fresh set of the scout's recent puck spots, sent roughly a second after the source updates it. Overwrite the snapshot's spots with it."""
+    type: Literal["scoutSpots"]
+    channel: str
+    seq: int
+    ts: int
+    id: int
+    sport: Literal["football", "tennis", "basketball", "ice-hockey", "darts", "table-tennis", "american-football", "baseball"]
+    spots: ScoutSpots
+
+
+class WsRallyEvent(TypedDict):
+    """On tracking:{fixtureId} (since 2026-12-12): table tennis, one rally event arriving around 3 seconds after it occurred (the source's own lag). Upsert inserts it or overwrites your event with that key (the source amends a point, and a serve sent ahead of its rally's first bounce can flip ends once that bounce shows them); remove means the source withdrew it. Keep the snapshot's rally and apply each frame by key."""
+    type: Literal["rallyEvent"]
+    channel: str
+    seq: int
+    ts: int
+    id: int
+    sport: Literal["football", "tennis", "basketball", "ice-hockey", "darts", "table-tennis", "american-football", "baseball"]
+    op: RallyOp
+    key: str
+    event: RallyEvent | None
 
 
 class WsTrackingStatus(TypedDict):
@@ -3859,7 +3986,7 @@ IncidentType: TypeAlias = Literal["goal", "card", "substitution", "period", "inj
 
 
 # Refines an incident’s type into a more specific kind.
-IncidentDetail: TypeAlias = Literal["regular", "ownGoal", "penalty", "powerPlay", "shortHanded", "emptyNet", "onePoint", "twoPoints", "threePoints", "try", "touchdown", "extraPoint", "fieldGoal", "twoPointConversion", "safety", "yellow", "secondYellow", "red", "injury", "goalAwarded", "goalNotAwarded", "penaltyAwarded", "penaltyNotAwarded", "cardUpgrade", "cardDowngrade", "scored", "missed", "twoMinutes", "fiveMinutes", "tenMinutes", "fourMinutes", "awarded", "redCardGiven", "review", "temporary", "sixPoints", "behind", "other"]
+IncidentDetail: TypeAlias = Literal["regular", "ownGoal", "penalty", "powerPlay", "shortHanded", "emptyNet", "onePoint", "twoPoints", "threePoints", "fourPoints", "try", "touchdown", "extraPoint", "fieldGoal", "twoPointConversion", "safety", "yellow", "secondYellow", "red", "injury", "goalAwarded", "goalNotAwarded", "penaltyAwarded", "penaltyNotAwarded", "cardUpgrade", "cardDowngrade", "scored", "missed", "twoMinutes", "fiveMinutes", "tenMinutes", "fourMinutes", "awarded", "redCardGiven", "review", "temporary", "sixPoints", "behind", "other"]
 
 
 # Class of an ice hockey penalty.
@@ -3875,7 +4002,7 @@ GoalMouthLocation: TypeAlias = Literal["lowLeft", "lowCentre", "lowRight", "high
 
 
 # The type of a single step in the move leading to a goal.
-BuildUpAction: TypeAlias = Literal["pass", "cross", "throwIn", "freeKick", "carry", "touch", "tackle", "interception", "clearance", "savedShot", "missedShot", "post", "penaltySaved", "penaltyMissed", "goal", "other"]
+BuildUpAction: TypeAlias = Literal["pass", "cross", "throwIn", "freeKick", "cornerKick", "carry", "touch", "tackle", "interception", "clearance", "savedShot", "missedShot", "post", "penaltySaved", "penaltyMissed", "goal", "other"]
 
 
 # The metric behind a best-player value.
@@ -4170,6 +4297,14 @@ TrackCondition: TypeAlias = Literal["dry", "partlyWet", "wet", "other"]
 SeriesStandingsType: TypeAlias = Literal["competitors", "teams"]
 
 
+# The kind of track a NASCAR race runs on.
+OvalTrackType: TypeAlias = Literal["shortTrack", "intermediate", "superspeedway", "roadCourse", "other"]
+
+
+# A day of the week.
+Weekday: TypeAlias = Literal["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
 # What a fielder contributed to a play.
 FielderRole: TypeAlias = Literal["putout", "assist", "error", "other"]
 
@@ -4210,6 +4345,10 @@ SeriesFiguresSource: TypeAlias = Literal["upstream", "computed"]
 TrackingCoordinates: TypeAlias = Literal["pitch", "tennisCourt", "court", "rink", "field", "none"]
 
 
+# What happened in a table tennis rally step.
+RallyEventType: TypeAlias = Literal["serve", "stroke", "bounce", "net", "let", "point"]
+
+
 # Which scoring area of the board a dart hit.
 DartsRing: TypeAlias = Literal["single", "double", "treble", "outerBull", "bull", "miss"]
 
@@ -4230,8 +4369,20 @@ AmericanFootballOutcome: TypeAlias = Literal["complete", "incomplete", "returned
 AmericanFootballRole: TypeAlias = Literal["passer", "receiver", "target", "rusher", "kicker", "returner", "tackler", "sacker", "interceptor", "fumbler", "recoverer", "defender", "blocker", "scorer"]
 
 
+# At which basket a basketball rebound was taken.
+BasketballRebound: TypeAlias = Literal["offensive", "defensive"]
+
+
+# What a basketball video review decided.
+BasketballReviewOutcome: TypeAlias = Literal["callStands", "callOverturned"]
+
+
 # How a timelineEvent frame changes the timeline you keep.
 TimelineOp: TypeAlias = Literal["upsert", "remove"]
+
+
+# The action a rally frame asks for on your stored rally events.
+RallyOp: TypeAlias = Literal["upsert", "remove"]
 
 
 # Top or bottom of an inning.
@@ -6952,6 +7103,40 @@ class TrackingBallResponse(_TrackingBallResponseRequired, total=False):
 
 class TrackingBallMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/tracking/ball: count, hasNextPage, next (the since value for the following page, or null)."""
+    count: int
+    hasNextPage: bool
+    next: str | None
+    media: str | None
+
+
+class _TrackingSpotsResponseRequired(TypedDict):
+    data: list[ScoutSpots]
+
+
+class TrackingSpotsResponse(_TrackingSpotsResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/tracking/spots."""
+    meta: TrackingSpotsMeta
+
+
+class TrackingSpotsMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/tracking/spots: count, hasNextPage, next (the since value for the following page, or null)."""
+    count: int
+    hasNextPage: bool
+    next: str | None
+    media: str | None
+
+
+class _TrackingRallyResponseRequired(TypedDict):
+    data: list[RallyEvent]
+
+
+class TrackingRallyResponse(_TrackingRallyResponseRequired, total=False):
+    """The answer of GET /v2/fixtures/{id}/tracking/rally."""
+    meta: TrackingRallyMeta
+
+
+class TrackingRallyMeta(TypedDict, total=False):
+    """meta of GET /v2/fixtures/{id}/tracking/rally: count, hasNextPage, next (the since value for the following page, or null)."""
     count: int
     hasNextPage: bool
     next: str | None
