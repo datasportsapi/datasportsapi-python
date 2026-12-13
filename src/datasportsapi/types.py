@@ -961,6 +961,18 @@ class TennisFault(TypedDict):
     reason: str | None
 
 
+class TennisPointFlags(TypedDict):
+    """What a tennis point settled and what the following point can settle, as the source flags it (tracked play-by-play; since 2026-12-13)."""
+    won: list[str]
+    chances: TennisChances
+
+
+class TennisChances(TypedDict):
+    """Who can win a game, break, set or match on the next tennis point, as the source flags it."""
+    home: list[str]
+    away: list[str]
+
+
 class TennisGame(TypedDict):
     """A single game within a tennis set."""
     number: int
@@ -1849,6 +1861,8 @@ class RankingRow(TypedDict):
     bestPositionAt: str | None
     rowName: str | None
     rankingClass: str | None
+    totalTeams: int | None
+    playingTeams: int | None
 
 
 class Category(TypedDict):
@@ -3147,6 +3161,8 @@ class CalendarTournament(TypedDict):
     endDate: str | None
     surface: Surface | None
     tennisPoints: int | None
+    hostCity: str | None
+    drawSize: int | None
 
 
 _SuspensionRequired = TypedDict("_SuspensionRequired", {"reason": "str", "matches": "int | None", "league": "LeagueRef | None", "from": "str | None", "until": "str | None"})
@@ -3444,11 +3460,14 @@ class TrackedEvent(TypedDict):
     shots: int | None
     violation: TennisViolation | None
     fault: TennisFault | None
+    pointFlags: TennisPointFlags | None
 
 
 class TrackedPlayer(TypedDict):
     """A player that a tracked event names, taken from the match squad. There is no id: tracked players are not linked to DataSportsAPI player ids."""
     name: str
+    firstName: str | None
+    lastName: str | None
     shirtNumber: int | None
     side: Side | None
 
@@ -3693,6 +3712,17 @@ class WsPoints(TypedDict):
     id: int
     sport: str
     innings: list[InningsChange]
+
+
+class WsPointByPoint(TypedDict):
+    """On the fixture:{id} channel of a tennis fixture in play (since 2026-12-13), sent when the point by point changes: a point is played, a game or a set ends. The frame holds the entire object, the same as GET /v2/fixtures/{id}/points (format `tennis`: sets → games → points). It is read every 10 s while someone subscribes (less often while the source has nothing), and once after the finish, and sent only when it differs. Cricket keeps its own `points` frames. Same plans as REST /points (Pro and above; the fixture channel itself is Business and Enterprise). Read GET /v2/fixtures/{id}/points before the first frame."""
+    type: Literal["pointByPoint"]
+    channel: str
+    seq: int
+    ts: int
+    id: int
+    sport: str
+    pointByPoint: Points
 
 
 class WsGames(TypedDict):
@@ -3986,7 +4016,7 @@ IncidentType: TypeAlias = Literal["goal", "card", "substitution", "period", "inj
 
 
 # Refines an incident’s type into a more specific kind.
-IncidentDetail: TypeAlias = Literal["regular", "ownGoal", "penalty", "powerPlay", "shortHanded", "emptyNet", "onePoint", "twoPoints", "threePoints", "fourPoints", "try", "touchdown", "extraPoint", "fieldGoal", "twoPointConversion", "safety", "yellow", "secondYellow", "red", "injury", "goalAwarded", "goalNotAwarded", "penaltyAwarded", "penaltyNotAwarded", "cardUpgrade", "cardDowngrade", "scored", "missed", "twoMinutes", "fiveMinutes", "tenMinutes", "fourMinutes", "awarded", "redCardGiven", "review", "temporary", "sixPoints", "behind", "other"]
+IncidentDetail: TypeAlias = Literal["regular", "ownGoal", "penalty", "powerPlay", "shortHanded", "emptyNet", "onePoint", "twoPoints", "threePoints", "fourPoints", "try", "penaltyTry", "touchdown", "extraPoint", "fieldGoal", "twoPointConversion", "safety", "yellow", "secondYellow", "red", "injury", "goalAwarded", "goalNotAwarded", "penaltyAwarded", "penaltyNotAwarded", "cardUpgrade", "cardDowngrade", "scored", "missed", "twoMinutes", "fiveMinutes", "tenMinutes", "fourMinutes", "awarded", "redCardGiven", "review", "temporary", "sixPoints", "behind", "other"]
 
 
 # Class of an ice hockey penalty.
