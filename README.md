@@ -1,7 +1,7 @@
 # datasportsapi
 
 The official Python client for [DataSportsAPI](https://datasportsapi.com): live scores,
-fixtures, lineups, statistics, standings and more for 25 sports.
+fixtures, lineups, statistics, standings and more for 26 sports.
 
 Every endpoint is a method, on a blocking client and on an asyncio client with the same
 surface. Answers are plain dicts described by TypedDicts, so your editor knows the fields.

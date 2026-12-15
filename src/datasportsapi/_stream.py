@@ -123,6 +123,8 @@ class _Fixtures:
                     _merge(fx, changes)
                     if _finished(fx):
                         del held[frame.get("id")]
+            elif typ == "removed":
+                held.pop(frame.get("id"), None)
         else:
             if typ in ("snapshot", "fixture"):
                 data = frame.get("data")
@@ -132,6 +134,10 @@ class _Fixtures:
                 changes = frame.get("changes")
                 if isinstance(fx, dict) and isinstance(changes, dict):
                     _merge(fx, changes)
+            elif typ == "removed":
+                fx = self.single.get(channel)
+                if isinstance(fx, dict) and fx.get("id") == frame.get("id"):
+                    self.single[channel] = None
 
     def get(self, channel: str) -> list[dict]:
         if channel in self.lists:
