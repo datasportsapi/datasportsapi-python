@@ -12,8 +12,7 @@ from __future__ import annotations
 from typing import Any, Literal, TypeAlias, TypedDict
 
 
-class Fixture(TypedDict):
-    """A single match. Every endpoint and every WebSocket snapshot returns it in this same shape."""
+class _FixtureRequired(TypedDict):
     id: int
     sport: str
     status: Status
@@ -94,6 +93,11 @@ class Fixture(TypedDict):
     playerHeatmapAvailable: bool | None
 
 
+class Fixture(_FixtureRequired, total=False):
+    """A single match. Every endpoint and every WebSocket snapshot returns it in this same shape."""
+    scoutScore: ScoutScore
+
+
 class FixtureSummary(TypedDict):
     """A short form of a fixture with just what a schedule row needs: the two sides, when it starts, how far it has got and the score. /v2/fixtures/summary returns it; /v2/fixtures/{id} has everything else. Available since 2026-11-24."""
     id: int
@@ -152,6 +156,29 @@ class ScoreSide(TypedDict):
     innings: dict[str, CricketInnings]
     hits: int | None
     errors: int | None
+
+
+class ScoutScore(TypedDict):
+    """Enterprise only. The earliest score of a match in play, read from the live scout feed. Each change shows up as soon as either the scout or the ordinary score reports it, and once the ordinary score has caught up the two match. If the scout withdraws a change, or the ordinary score still lacks it after 30 seconds, we send it again with the ordinary score's value. Numbers come from scout rows exactly as given, never derived; whatever a row omits repeats the latest complete row of that game, or is null. Available since 2026-12-16, for tennis at first."""
+    home: ScoutScoreSide
+    away: ScoutScoreSide
+    period: PeriodKey | None
+    serving: Side | None
+    at: str
+
+
+class ScoutScoreSide(TypedDict):
+    """One side of a ScoutScore."""
+    current: int | None
+    period: int | None
+    point: str | None
+
+
+class ScoutScoreEntry(TypedDict):
+    """A fixture in play together with its scout score; this is the element the scoutSnapshot frames of `scoutScores` and `scoutScore:{id}` hold. Available since 2026-12-16."""
+    id: int
+    sport: str
+    scoutScore: ScoutScore
 
 
 class CricketInnings(TypedDict):
@@ -1752,8 +1779,7 @@ class RatingBreakdown(TypedDict):
     goalkeeperValue: float | None
 
 
-class PlayerFixture(TypedDict):
-    """An entry in a player’s fixture list: a Fixture plus the player’s personal involvement (`playerMatch`)."""
+class _PlayerFixtureRequired(TypedDict):
     id: int
     sport: str
     status: Status
@@ -1833,6 +1859,11 @@ class PlayerFixture(TypedDict):
     playerStatisticsAvailable: bool | None
     playerHeatmapAvailable: bool | None
     playerMatch: PlayerMatch | None
+
+
+class PlayerFixture(_PlayerFixtureRequired, total=False):
+    """An entry in a player’s fixture list: a Fixture plus the player’s personal involvement (`playerMatch`)."""
+    scoutScore: ScoutScore
 
 
 class PlayerMatch(TypedDict):
@@ -2502,7 +2533,7 @@ class TeamOfTheWeek(TypedDict):
     players: list[TeamOfTheWeekPlayer]
 
 
-_TeamOfTheWeekPeriodRequired = TypedDict("_TeamOfTheWeekPeriodRequired", {"id": "int", "kind": "TeamOfTheWeekPeriodKind", "sequence": "int | None", "round": "int | None", "roundName": "str | None", "from": "str | None", "to": "str | None", "publishedAt": "str | None"})
+_TeamOfTheWeekPeriodRequired = TypedDict("_TeamOfTheWeekPeriodRequired", {"id": "int", "kind": "TeamOfTheWeekPeriodKind", "sequence": "int | None", "round": "int | None", "roundName": "str | None", "secondLeg": "bool", "from": "str | None", "to": "str | None", "publishedAt": "str | None"})
 class TeamOfTheWeekPeriod(_TeamOfTheWeekPeriodRequired):
     """A season round or week that has a team of the week attached."""
 
@@ -2942,14 +2973,18 @@ class LeagueOddsMarket(TypedDict):
     choices: list[LeagueOddsChoice]
 
 
-class LeagueOddsChoice(TypedDict):
-    """A single selection within a season-long market, together with its price."""
+class _LeagueOddsChoiceRequired(TypedDict):
     name: str
     team: TeamRef | None
     fractional: str | None
     decimal: float | None
     openingFractional: str | None
     openingDecimal: float | None
+
+
+class LeagueOddsChoice(_LeagueOddsChoiceRequired, total=False):
+    """A single selection within a season-long market, together with its price."""
+    refs: OddsChoiceRefs
 
 
 class SeasonChampions(TypedDict):
@@ -3311,15 +3346,18 @@ class LeagueChampion(TypedDict):
     team: TeamRef | None
 
 
-class Odds(TypedDict):
-    """Betting prices for a fixture from a single bookmaker, supplied via our data source; the prices carry no bookmaker identity. Pre-match and in-play, opening and current, plus settlement flags once the match is over. Available since 2026-11-04. Live updates arrive on the `odds:{fixtureId}` WebSocket channel (on Business and Enterprise). These are third-party prices shown for information only — they are neither advice nor an offer to bet."""
+class _OddsRequired(TypedDict):
     fixtureId: int
     updatedAt: str | None
     markets: list[OddsMarket]
 
 
-class OddsMarket(TypedDict):
-    """A market the bookmaker offers for a fixture."""
+class Odds(_OddsRequired, total=False):
+    """Betting prices for a fixture from a single bookmaker, supplied via our data source; the prices carry no bookmaker identity. Pre-match and in-play, opening and current, plus settlement flags once the match is over. Available since 2026-11-04. Live updates arrive on the `odds:{fixtureId}` WebSocket channel (on Business and Enterprise). These are third-party prices shown for information only — they are neither advice nor an offer to bet."""
+    providerRefs: OddsProviderRefs
+
+
+class _OddsMarketRequired(TypedDict):
     key: str
     kind: OddsMarketKind
     name: str
@@ -3331,8 +3369,12 @@ class OddsMarket(TypedDict):
     settledBy: OddsSettledBy | None
 
 
-class OddsChoice(TypedDict):
-    """A single selection within a betting market, together with its price."""
+class OddsMarket(_OddsMarketRequired, total=False):
+    """A market the bookmaker offers for a fixture."""
+    refs: OddsMarketRefs
+
+
+class _OddsChoiceRequired(TypedDict):
     name: str
     outcome: OddsOutcome
     fractional: str | None
@@ -3342,6 +3384,42 @@ class OddsChoice(TypedDict):
     change: OddsChange
     winning: bool | None
     settlement: OddsSettlement | None
+
+
+class OddsChoice(_OddsChoiceRequired, total=False):
+    """A single selection within a betting market, together with its price."""
+    refs: OddsChoiceRefs
+
+
+class OddsProviderRefs(TypedDict, total=False):
+    """Event ids from the odds source for one fixture, grouped by source (since 2026-12-16)."""
+    source1: OddsEventRef
+
+
+class OddsEventRef(TypedDict):
+    """The event ids a single odds source uses for a fixture."""
+    prematchEventId: int | None
+    liveEventId: int | None
+
+
+class OddsMarketRefs(TypedDict, total=False):
+    """Identifiers from the odds source for a market, grouped by source (since 2026-12-16)."""
+    source1: OddsMarketRef
+
+
+class OddsMarketRef(TypedDict):
+    """What a single odds source holds as references for a market."""
+    eventId: int
+
+
+class OddsChoiceRefs(TypedDict, total=False):
+    """Identifiers from the odds source for a choice, grouped by source (since 2026-12-16)."""
+    source1: OddsSelectionRef
+
+
+class OddsSelectionRef(TypedDict):
+    """What a single odds source holds as references for a choice."""
+    selectionId: int
 
 
 class FeaturedOdds(TypedDict):
@@ -3923,6 +4001,25 @@ class WsRallyEvent(TypedDict):
     op: RallyOp
     key: str
     event: RallyEvent | None
+
+
+class WsScoutSnapshot(TypedDict):
+    """On `scoutScores` and `scoutScore:{fixtureId}` (Enterprise, since 2026-12-16). Sent when you subscribe and on a resync, instead of the `snapshot` frame these channels never use. It trails a `subscribed` frame (replayed 0) and shares that frame's seq without carrying one itself; the next scoutScore frame is that seq + 1. Overwrite whatever you stored for the channel."""
+    type: Literal["scoutSnapshot"]
+    channel: str
+    ts: int
+    data: Any
+
+
+class WsScoutScore(TypedDict):
+    """On `scoutScores` and `scoutScore:{fixtureId}` (Enterprise, since 2026-12-16): a fixture's scout score moved. It is the earliest score from the live scout feed, is now and then revised (about 3 points in 1,000) and never takes over from the ordinary score fields. Overwrite the entry you keep for that fixture. Only these two channels carry it; the frames and seq of all other channels are untouched."""
+    type: Literal["scoutScore"]
+    channel: str
+    seq: int
+    ts: int
+    id: int
+    sport: str
+    scoutScore: ScoutScore | None
 
 
 class WsTrackingStatus(TypedDict):
@@ -4622,7 +4719,7 @@ class FixturesListResponse(_FixturesListResponseRequired, total=False):
 
 
 class FixturesListMeta(TypedDict, total=False):
-    """meta of GET /v2/fixtures: date, page, count, hasNextPage; the league filter adds league (and sport when passed), with page fixed at 0 and hasNextPage false; the category filter adds category (and sport when passed), single page; the country filter adds sport, country, categoryIds (the categories that were queried), complete; sport on its own, or no filter at all, adds sport (null for every sport), leagueCount (the leagues this page’s fixtures belong to), nextCursor (pass it as cursor for the following page; null once there is none) and complete (false if some league lists were temporarily unavailable — try again shortly); tz adds tz, utcFrom and utcTo. The response header X-Data-Stale: 1 appears when a league list came from its stored copy because refreshing it ran past the request's time budget (nothing is left out and the next read gets the fresh copy)."""
+    """meta of GET /v2/fixtures: date, page, count, hasNextPage; the league filter adds league (and sport when passed), with page fixed at 0 and hasNextPage false; the category filter adds category (and sport when passed), single page; the country filter adds sport, country, categoryIds (the categories that were queried), complete; sport on its own adds sport, and with no filter at all sport is left out (it read null before 2026-12-16); both add leagueCount (the leagues this page’s fixtures belong to), nextCursor (pass it as cursor for the following page; null once there is none) and complete (false if some league lists were temporarily unavailable — try again shortly); tz adds tz, utcFrom and utcTo. The response header X-Data-Stale: 1 appears when a league list came from its stored copy because refreshing it ran past the request's time budget (nothing is left out and the next read gets the fresh copy)."""
     date: str
     sport: str | None
     league: int
