@@ -159,7 +159,7 @@ class ScoreSide(TypedDict):
 
 
 class ScoutScore(TypedDict):
-    """Enterprise only. The earliest score of a match in play, read from the live scout feed. Each change shows up as soon as either the scout or the ordinary score reports it, and once the ordinary score has caught up the two match. If the scout withdraws a change, or the ordinary score still lacks it after 30 seconds, we send it again with the ordinary score's value. Numbers come from scout rows exactly as given, never derived; whatever a row omits repeats the latest complete row of that game, or is null. Available since 2026-12-16, for tennis at first."""
+    """Enterprise only. The earliest score of a match in play, read from the live scout feed. Each change shows up as soon as either the scout or the ordinary score reports it, and once the ordinary score has caught up the two match. If the scout withdraws a change, or the ordinary score still lacks it after 30 seconds, we send it again with the ordinary score's value. Numbers come from scout rows exactly as given, never derived; whatever a row omits repeats the latest complete row of that game, or is null. In tennis, right after a game ends the games and the point may be null until the scout publishes the next game; the games stay null through a match tie-break (the 10-point shootout that stands in for a deciding set), and at a set end the new set can arrive a little late. Sets, server and `at` are unaffected. Available since 2026-12-16, for tennis. American football (also since 2026-12-16) carries each side's `current` only: the score of the newest scoring row in the play by play, at the moment that row arrives, while the ordinary score adopts it about 25 seconds later once the play has stood. If the source takes a scoring play back (an overturn on video review, or a withdrawal; 4 of 867 live scoring rows in our measurement) the value is corrected to the ordinary score, and likewise a value the ordinary score has not reached within 35 seconds; opening a review alone changes nothing."""
     home: ScoutScoreSide
     away: ScoutScoreSide
     period: PeriodKey | None
@@ -506,7 +506,7 @@ class Player(TypedDict):
     heightCm: int | None
     preferredFoot: Literal["left", "right", "both"] | None
     battingHand: Literal["left", "right", "switch"] | None
-    throwingHand: Literal["left", "right"] | None
+    throwingHand: Literal["left", "right", "ambidextrous"] | None
     weightKg: float | None
     deceased: bool | None
     birthPlace: str | None
@@ -549,7 +549,7 @@ class SquadPlayer(TypedDict):
     heightCm: int | None
     preferredFoot: Literal["left", "right", "both"] | None
     battingHand: Literal["left", "right", "switch"] | None
-    throwingHand: Literal["left", "right"] | None
+    throwingHand: Literal["left", "right", "ambidextrous"] | None
     weightKg: float | None
     deceased: bool | None
     birthPlace: str | None
@@ -1201,11 +1201,12 @@ class BasketballBonus(TypedDict):
 
 
 class MatchFormat(TypedDict):
-    """Length of the match in sets / legs / games, if the source states it."""
+    """Length of the match in sets / legs / games / rounds, if the source states it."""
     bestOfSets: int | None
     bestOfLegs: int | None
     bestOfGames: int | None
     gameAdvantage: Side | None
+    scheduledRounds: int | None
     periodScores: EsportsPeriodScores | None
 
 
@@ -3775,7 +3776,7 @@ class WsFixture(TypedDict):
 
 
 class WsRemoved(TypedDict):
-    """The source deleted this fixture (a duplicate created in error, an event it retracted). Remove it from your state; a request to /v2/fixtures/{id} now fails with 404 and a message saying the source removed it. Channels: fixture:{id} always, and the list channels (livescores, sport:{slug}, league:{id}, team:{id}) that hold the fixture. The deletion is mirrored by the `fixture.removed` webhook, a `removed` entry on /v2/livescores/wire and a row in `meta.removed` of /v2/fixtures/changed. Available since 2026-12-14."""
+    """The source deleted this fixture (a duplicate created in error, an event it retracted). Remove it from your state; a request to /v2/fixtures/{id} now fails with 404 and a message saying the source removed it. Channels: fixture:{id} always, and the list channels (livescores, sport:{slug}, league:{id}, team:{id}) that hold the fixture. The deletion is mirrored by the `fixture.removed` webhook, a `removed` entry on /v2/livescores/wire and a row in `meta.removed` of /v2/fixtures/changed. If the source reinstates the event later, a `restored` frame tells you (since 2026-12-16) and the fixture then returns the ordinary way: as a `fixture` frame on the list channels, or as a delta carrying its full status on fixture:{id}. Available since 2026-12-14."""
     type: Literal["removed"]
     channel: str
     seq: int
@@ -3783,6 +3784,16 @@ class WsRemoved(TypedDict):
     id: int
     sport: str
     reason: FixtureRemovedReason
+
+
+class WsRestored(TypedDict):
+    """Follows an earlier `removed` frame: the source reinstated the event, so the fixture exists again. Undo the removal; its state arrives right after in its own frames: a `fixture` frame on the lists if it is live, a delta with its complete status and scores on fixture:{id}, and /v2/fixtures/{id} answers again. One frame per removal, for a fixture that returns within 24 hours, on the same channels the `removed` frame used (fixture:{id}, plus livescores, sport:{slug}, league:{id} or team:{id} where it was listed). Occasionally it arrives just after the fixture's status update, because two code paths notice the return: use it as an undo signal and never for ordering. The `fixture.restored` webhook reports the same return. Available since 2026-12-16."""
+    type: Literal["restored"]
+    channel: str
+    seq: int
+    ts: int
+    id: int
+    sport: str
 
 
 class WsSubscribed(TypedDict):
@@ -4186,7 +4197,7 @@ IncidentType: TypeAlias = Literal["goal", "card", "substitution", "period", "inj
 
 
 # Refines an incident’s type into a more specific kind.
-IncidentDetail: TypeAlias = Literal["regular", "ownGoal", "penalty", "powerPlay", "shortHanded", "emptyNet", "onePoint", "twoPoints", "threePoints", "fourPoints", "try", "penaltyTry", "touchdown", "extraPoint", "fieldGoal", "twoPointConversion", "safety", "yellow", "secondYellow", "red", "injury", "goalAwarded", "goalNotAwarded", "penaltyAwarded", "penaltyNotAwarded", "cardUpgrade", "cardDowngrade", "scored", "missed", "twoMinutes", "fiveMinutes", "tenMinutes", "fourMinutes", "awarded", "redCardGiven", "review", "temporary", "sixPoints", "behind", "other"]
+IncidentDetail: TypeAlias = Literal["regular", "ownGoal", "penalty", "powerPlay", "shortHanded", "emptyNet", "onePoint", "twoPoints", "threePoints", "fourPoints", "try", "penaltyTry", "touchdown", "extraPoint", "fieldGoal", "twoPointConversion", "safety", "yellow", "secondYellow", "red", "injury", "goalAwarded", "goalNotAwarded", "penaltyAwarded", "penaltyNotAwarded", "cardUpgrade", "cardDowngrade", "scored", "missed", "twoMinutes", "fiveMinutes", "tenMinutes", "fourMinutes", "awarded", "redCardGiven", "review", "temporary", "sixPoints", "behind", "accumulatedPenalty", "mistakenIdentity", "zeroMinutes", "twentyMinutes", "twentyFiveMinutes", "other"]
 
 
 # Class of an ice hockey penalty.
@@ -4202,7 +4213,7 @@ GoalMouthLocation: TypeAlias = Literal["lowLeft", "lowCentre", "lowRight", "high
 
 
 # The type of a single step in the move leading to a goal.
-BuildUpAction: TypeAlias = Literal["pass", "cross", "throwIn", "freeKick", "cornerKick", "carry", "touch", "tackle", "interception", "clearance", "savedShot", "missedShot", "post", "penaltySaved", "penaltyMissed", "goal", "other"]
+BuildUpAction: TypeAlias = Literal["pass", "cross", "throwIn", "freeKick", "cornerKick", "longBall", "carry", "touch", "tackle", "interception", "clearance", "savedShot", "missedShot", "post", "penaltySaved", "penaltyMissed", "goal", "other"]
 
 
 # The metric behind a best-player value.
@@ -4210,7 +4221,7 @@ BestPlayerLabel: TypeAlias = Literal["rating", "points", "goals", "yards", "othe
 
 
 # Baseball: the reason a top performer was selected.
-BestPlayerRole: TypeAlias = Literal["pitcher", "batter"]
+BestPlayerRole: TypeAlias = Literal["pitcher", "batter", "fielder"]
 
 
 # What the values of a momentum series stand for; fixed per sport.
@@ -4266,7 +4277,7 @@ TennisPointDescription: TypeAlias = Literal["ace", "doubleFault", "other"]
 
 
 # The significance of a tennis point for one side.
-TennisPointType: TypeAlias = Literal["won", "none", "breakPoint", "setPoint", "miniBreak", "other"]
+TennisPointType: TypeAlias = Literal["won", "none", "breakPoint", "setPoint", "matchPoint", "miniBreak", "other"]
 
 
 # The result of a single cricket delivery.
@@ -4326,7 +4337,7 @@ DetailedPosition: TypeAlias = Literal["goalkeeper", "leftBack", "centreBack", "r
 
 
 # A player's place on his team's roster according to the source, in the leagues that track it (Player.rosterStatus, SquadPlayer.rosterStatus: NBA, NHL). Since 2026-11-25.
-RosterStatus: TypeAlias = Literal["active", "twoWayContract", "injuredReserve", "other"]
+RosterStatus: TypeAlias = Literal["active", "twoWayContract", "tenDayContract", "injuredReserve", "other"]
 
 
 # Basketball: the specific position a player is listed at (Player.primaryPosition, SquadPlayer.primaryPosition), mapped from the source’s PG / SG / SF / PF / C. Since 2026-11-25.
@@ -4362,11 +4373,11 @@ SearchType: TypeAlias = Literal["team", "player", "league", "manager", "referee"
 
 
 # The category a competition falls into.
-CompetitionType: TypeAlias = Literal["domesticLeague", "domesticCup", "internationalCup", "other"]
+CompetitionType: TypeAlias = Literal["domesticLeague", "domesticCup", "internationalCup", "nationalTeam", "other"]
 
 
 # The span a team-of-the-week period refers to.
-TeamOfTheWeekPeriodKind: TypeAlias = Literal["round", "week", "month", "other"]
+TeamOfTheWeekPeriodKind: TypeAlias = Literal["round", "week", "month", "season", "other"]
 
 
 # Something a player is notably good or weak at.
@@ -4374,7 +4385,7 @@ PlayerCharacteristic: TypeAlias = Literal["anchorPlay", "penaltyTaking", "direct
 
 
 # The set of matches season statistics are based on. If you omit `type`, the endpoints fall back to the first type listed for the season (`overall`, otherwise `regularSeason`).
-SeasonStatsType: TypeAlias = Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"]
+SeasonStatsType: TypeAlias = Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"]
 
 
 # How far a draft has got.
@@ -4382,7 +4393,7 @@ DraftStatus: TypeAlias = Literal["closed", "other"]
 
 
 # The proposition a betting market offers prices on.
-OddsMarketKind: TypeAlias = Literal["result", "winner", "doubleChance", "drawNoBet", "bothTeamsToScore", "firstToScore", "totalGoals", "totalCards", "totalCorners", "total", "asianHandicap", "handicap", "nextGoal", "tossWinner", "mostSixes", "centuryInMatch", "fiftyInMatch", "other"]
+OddsMarketKind: TypeAlias = Literal["result", "winner", "doubleChance", "drawNoBet", "bothTeamsToScore", "firstToScore", "totalGoals", "totalCards", "totalCorners", "total", "asianHandicap", "handicap", "nextGoal", "tossWinner", "mostSixes", "centuryInMatch", "fiftyInMatch", "superOver", "highestFirstSixOvers", "inningsRuns", "inningsSixes", "nextOverRuns", "wicketInNextOver", "runsAtNextWicket", "winInRound", "goesTheDistance", "other"]
 
 
 # The outcome a betting choice stands for.
@@ -4418,11 +4429,11 @@ PlayerActionType: TypeAlias = Literal["pass", "cross", "dribble", "ballCarry", "
 
 
 # The event a play-by-play entry describes.
-PlayByPlayType: TypeAlias = Literal["matchStarted", "matchEnded", "endFirstHalf", "endSecondHalf", "periodStart", "periodEnd", "addedTime", "scoreChange", "shotSaved", "shotOffTarget", "shotBlocked", "post", "cornerKick", "freeKickWon", "freeKickLost", "offside", "yellowCard", "redCard", "substitution", "startDelay", "endDelay", "foul", "freeThrowMissed", "rebound", "possessionChange", "jumpBall", "lineupChange", "timeout", "stoppage", "review", "penaltyAwarded", "penaltyConceded", "penaltyScored", "penaltyMissed", "penaltySaved", "violation", "suspension", "varCancelledGoal", "playerRetired", "faceOff", "hit", "goalkeeperOut", "goalkeeperBack", "touchdown", "extraPoint", "fieldGoal", "fieldGoalMissed", "penalty", "bigPlay", "twoMinuteWarning", "interception", "turnoverOnDowns", "fourthDownConversion", "fumbleRecovery", "atBat", "halfInningPitcher", "other"]
+PlayByPlayType: TypeAlias = Literal["matchStarted", "matchEnded", "endFirstHalf", "endSecondHalf", "periodStart", "periodEnd", "addedTime", "scoreChange", "shotSaved", "shotOffTarget", "shotBlocked", "post", "cornerKick", "freeKickWon", "freeKickLost", "offside", "yellowCard", "redCard", "substitution", "startDelay", "endDelay", "foul", "freeThrowMissed", "rebound", "possessionChange", "jumpBall", "lineupChange", "timeout", "stoppage", "review", "penaltyAwarded", "penaltyConceded", "penaltyScored", "penaltyMissed", "penaltySaved", "violation", "suspension", "varCancelledGoal", "playerRetired", "faceOff", "hit", "goalkeeperOut", "goalkeeperBack", "touchdown", "extraPoint", "fieldGoal", "fieldGoalMissed", "penalty", "bigPlay", "twoMinuteWarning", "interception", "turnoverOnDowns", "fourthDownConversion", "fumbleRecovery", "atBat", "halfInningPitcher", "challenge", "ejection", "penaltyAttemptFailed", "twoPointConversion", "safety", "other"]
 
 
 # What a scoring play counted as: the points of a basketball basket, or the kind of ice hockey goal.
-PlayByPlayScoreType: TypeAlias = Literal["freeThrow", "twoPointer", "threePointer", "goal", "emptyNetGoal", "other"]
+PlayByPlayScoreType: TypeAlias = Literal["freeThrow", "twoPointer", "threePointer", "goal", "emptyNetGoal", "ownGoal", "other"]
 
 
 # Where an action took place: the area of the basketball court, or the zone of the ice hockey rink.
@@ -4442,7 +4453,7 @@ DriveReason: TypeAlias = Literal["kickoff", "touchdown", "fieldGoal", "missedFie
 
 
 # Baseball: the kind of action recorded inside an at-bat (PlayByPlayNotableAction.type). Since 2026-12-04.
-BaseballNotableAction: TypeAlias = Literal["steal", "lineupChange", "other"]
+BaseballNotableAction: TypeAlias = Literal["steal", "caughtStealing", "pickOff", "wildPitch", "lineupChange", "other"]
 
 
 # A ranking table available from DataSportsAPI; GET /v2/rankings returns the full list with names.
@@ -4510,7 +4521,7 @@ FielderRole: TypeAlias = Literal["putout", "assist", "error", "other"]
 
 
 # The path a batted ball took.
-BattedBallTrajectory: TypeAlias = Literal["groundBall", "lineDrive", "flyBall", "popup", "other"]
+BattedBallTrajectory: TypeAlias = Literal["groundBall", "lineDrive", "flyBall", "popup", "buntGrounder", "buntPopup", "other"]
 
 
 # The strength of contact on a batted ball.

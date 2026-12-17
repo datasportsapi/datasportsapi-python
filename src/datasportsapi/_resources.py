@@ -514,7 +514,7 @@ class TeamsResource(_Resource):
         """
         return self._client._request("GET", f"/v2/teams/{_p(id)}/transfers", None, None)
 
-    def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.TeamsStatisticsResponse:
+    def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.TeamsStatisticsResponse:
         """Team season statistics.
 
         Plans: free, starter, pro, business, enterprise.
@@ -522,7 +522,7 @@ class TeamsResource(_Resource):
         """
         return self._client._request("GET", f"/v2/teams/{_p(id)}/statistics", {"league": league, "season": season, "type": type}, None)
 
-    def statistic_ranks(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.TeamsStatisticRanksResponse:
+    def statistic_ranks(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.TeamsStatisticRanksResponse:
         """Team statistic ranks.
 
         Plans: free, starter, pro, business, enterprise.
@@ -642,7 +642,7 @@ class TeamsResource(_Resource):
         """
         return self._client._request("GET", f"/v2/teams/{_p(id)}/rankings", None, None)
 
-    def top_players(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.TeamsTopPlayersResponse:
+    def top_players(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.TeamsTopPlayersResponse:
         """Team top players.
 
         Plans: pro, business, enterprise.
@@ -650,7 +650,7 @@ class TeamsResource(_Resource):
         """
         return self._client._request("GET", f"/v2/teams/{_p(id)}/top-players", {"league": league, "season": season, "type": type, "category": category, "limit": limit, "page": page}, None)
 
-    def top_players_pages(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> Iterator[t.TeamsTopPlayersResponse]:
+    def top_players_pages(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> Iterator[t.TeamsTopPlayersResponse]:
         """Team top players: every page, one envelope at a time.
 
         Stops when the list ends, or after max_pages pages.
@@ -747,7 +747,7 @@ class PlayersResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/players/{_p(id)}/fixtures", {"page": page}, False, max_pages)
 
-    def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersStatisticsResponse:
+    def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersStatisticsResponse:
         """Player season statistics.
 
         Plans: free, starter, pro, business, enterprise.
@@ -755,7 +755,7 @@ class PlayersResource(_Resource):
         """
         return self._client._request("GET", f"/v2/players/{_p(id)}/statistics", {"league": league, "season": season, "type": type}, None)
 
-    def shot_chart(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersShotChartResponse:
+    def shot_chart(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersShotChartResponse:
         """Season shot chart.
 
         Plans: free, starter, pro, business, enterprise.
@@ -763,7 +763,7 @@ class PlayersResource(_Resource):
         """
         return self._client._request("GET", f"/v2/players/{_p(id)}/shot-chart", {"league": league, "season": season, "type": type}, None)
 
-    def pitches(self, id: int | str, *, league: int, season: int, role: Literal["batter", "pitcher"], type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersPitchesResponse:
+    def pitches(self, id: int | str, *, league: int, season: int, role: Literal["batter", "pitcher"], type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersPitchesResponse:
         """Season pitches.
 
         Plans: free, starter, pro, business, enterprise.
@@ -771,7 +771,7 @@ class PlayersResource(_Resource):
         """
         return self._client._request("GET", f"/v2/players/{_p(id)}/pitches", {"league": league, "season": season, "role": role, "type": type}, None)
 
-    def statistics_rankings(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersStatisticsRankingsResponse:
+    def statistics_rankings(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersStatisticsRankingsResponse:
         """Season rankings.
 
         Plans: pro, business, enterprise.
@@ -879,7 +879,7 @@ class LeaguesResource(_Resource):
     """Leagues. A competition and everything inside one of its seasons: the table, rounds and fixtures, leaderboards, knockout brackets, team of the week and the season awards.
     """
 
-    def shooting_zones(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, per: Literal["player", "game"] | None = None) -> t.LeaguesShootingZonesResponse:
+    def shooting_zones(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, per: Literal["player", "game"] | None = None) -> t.LeaguesShootingZonesResponse:
         """League shooting zones.
 
         Plans: free, starter, pro, business, enterprise.
@@ -985,7 +985,7 @@ class LeaguesResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/leagues/{_p(id)}/fixtures", {"season": season, "round": round, "slug": slug, "prefix": prefix, "type": type, "page": page}, False, max_pages)
 
-    def top_players(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopPlayersResponse:
+    def top_players(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopPlayersResponse:
         """Top players.
 
         Plans: pro, business, enterprise.
@@ -993,7 +993,7 @@ class LeaguesResource(_Resource):
         """
         return self._client._request("GET", f"/v2/leagues/{_p(id)}/top-players", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, None)
 
-    def top_players_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> Iterator[t.LeaguesTopPlayersResponse]:
+    def top_players_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> Iterator[t.LeaguesTopPlayersResponse]:
         """Top players: every page, one envelope at a time.
 
         Stops when the list ends, or after max_pages pages.
@@ -1003,7 +1003,7 @@ class LeaguesResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/leagues/{_p(id)}/top-players", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, False, max_pages)
 
-    def top_performances(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None) -> t.LeaguesTopPerformancesResponse:
+    def top_performances(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None) -> t.LeaguesTopPerformancesResponse:
         """Top match performances.
 
         Plans: pro, business, enterprise.
@@ -1127,7 +1127,7 @@ class LeaguesResource(_Resource):
         """
         return self._client._request("GET", f"/v2/leagues/{_p(id)}/top-performances/recent", {"order": order}, None)
 
-    def top_teams(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopTeamsResponse:
+    def top_teams(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopTeamsResponse:
         """Top teams.
 
         Plans: free, starter, pro, business, enterprise.
@@ -1135,7 +1135,7 @@ class LeaguesResource(_Resource):
         """
         return self._client._request("GET", f"/v2/leagues/{_p(id)}/top-teams", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, None)
 
-    def top_teams_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> Iterator[t.LeaguesTopTeamsResponse]:
+    def top_teams_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> Iterator[t.LeaguesTopTeamsResponse]:
         """Top teams: every page, one envelope at a time.
 
         Stops when the list ends, or after max_pages pages.
@@ -2163,7 +2163,7 @@ class AsyncTeamsResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/teams/{_p(id)}/transfers", None, None)
 
-    async def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.TeamsStatisticsResponse:
+    async def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.TeamsStatisticsResponse:
         """Team season statistics.
 
         Plans: free, starter, pro, business, enterprise.
@@ -2171,7 +2171,7 @@ class AsyncTeamsResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/teams/{_p(id)}/statistics", {"league": league, "season": season, "type": type}, None)
 
-    async def statistic_ranks(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.TeamsStatisticRanksResponse:
+    async def statistic_ranks(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.TeamsStatisticRanksResponse:
         """Team statistic ranks.
 
         Plans: free, starter, pro, business, enterprise.
@@ -2291,7 +2291,7 @@ class AsyncTeamsResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/teams/{_p(id)}/rankings", None, None)
 
-    async def top_players(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.TeamsTopPlayersResponse:
+    async def top_players(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.TeamsTopPlayersResponse:
         """Team top players.
 
         Plans: pro, business, enterprise.
@@ -2299,7 +2299,7 @@ class AsyncTeamsResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/teams/{_p(id)}/top-players", {"league": league, "season": season, "type": type, "category": category, "limit": limit, "page": page}, None)
 
-    def top_players_pages(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> AsyncIterator[t.TeamsTopPlayersResponse]:
+    def top_players_pages(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> AsyncIterator[t.TeamsTopPlayersResponse]:
         """Team top players: every page, one envelope at a time.
 
         Stops when the list ends, or after max_pages pages.
@@ -2398,7 +2398,7 @@ class AsyncPlayersResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/players/{_p(id)}/fixtures", {"page": page}, False, max_pages)
 
-    async def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersStatisticsResponse:
+    async def statistics(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersStatisticsResponse:
         """Player season statistics.
 
         Plans: free, starter, pro, business, enterprise.
@@ -2406,7 +2406,7 @@ class AsyncPlayersResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/players/{_p(id)}/statistics", {"league": league, "season": season, "type": type}, None)
 
-    async def shot_chart(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersShotChartResponse:
+    async def shot_chart(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersShotChartResponse:
         """Season shot chart.
 
         Plans: free, starter, pro, business, enterprise.
@@ -2414,7 +2414,7 @@ class AsyncPlayersResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/players/{_p(id)}/shot-chart", {"league": league, "season": season, "type": type}, None)
 
-    async def pitches(self, id: int | str, *, league: int, season: int, role: Literal["batter", "pitcher"], type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersPitchesResponse:
+    async def pitches(self, id: int | str, *, league: int, season: int, role: Literal["batter", "pitcher"], type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersPitchesResponse:
         """Season pitches.
 
         Plans: free, starter, pro, business, enterprise.
@@ -2422,7 +2422,7 @@ class AsyncPlayersResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/players/{_p(id)}/pitches", {"league": league, "season": season, "role": role, "type": type}, None)
 
-    async def statistics_rankings(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None) -> t.PlayersStatisticsRankingsResponse:
+    async def statistics_rankings(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersStatisticsRankingsResponse:
         """Season rankings.
 
         Plans: pro, business, enterprise.
@@ -2534,7 +2534,7 @@ class AsyncLeaguesResource(_Resource):
     The asyncio twin: every method is awaited.
     """
 
-    async def shooting_zones(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, per: Literal["player", "game"] | None = None) -> t.LeaguesShootingZonesResponse:
+    async def shooting_zones(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, per: Literal["player", "game"] | None = None) -> t.LeaguesShootingZonesResponse:
         """League shooting zones.
 
         Plans: free, starter, pro, business, enterprise.
@@ -2640,7 +2640,7 @@ class AsyncLeaguesResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/leagues/{_p(id)}/fixtures", {"season": season, "round": round, "slug": slug, "prefix": prefix, "type": type, "page": page}, False, max_pages)
 
-    async def top_players(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopPlayersResponse:
+    async def top_players(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopPlayersResponse:
         """Top players.
 
         Plans: pro, business, enterprise.
@@ -2648,7 +2648,7 @@ class AsyncLeaguesResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/leagues/{_p(id)}/top-players", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, None)
 
-    def top_players_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> AsyncIterator[t.LeaguesTopPlayersResponse]:
+    def top_players_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> AsyncIterator[t.LeaguesTopPlayersResponse]:
         """Top players: every page, one envelope at a time.
 
         Stops when the list ends, or after max_pages pages.
@@ -2658,7 +2658,7 @@ class AsyncLeaguesResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/leagues/{_p(id)}/top-players", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, False, max_pages)
 
-    async def top_performances(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None) -> t.LeaguesTopPerformancesResponse:
+    async def top_performances(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None) -> t.LeaguesTopPerformancesResponse:
         """Top match performances.
 
         Plans: pro, business, enterprise.
@@ -2782,7 +2782,7 @@ class AsyncLeaguesResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/leagues/{_p(id)}/top-performances/recent", {"order": order}, None)
 
-    async def top_teams(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopTeamsResponse:
+    async def top_teams(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None) -> t.LeaguesTopTeamsResponse:
         """Top teams.
 
         Plans: free, starter, pro, business, enterprise.
@@ -2790,7 +2790,7 @@ class AsyncLeaguesResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/leagues/{_p(id)}/top-teams", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, None)
 
-    def top_teams_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> AsyncIterator[t.LeaguesTopTeamsResponse]:
+    def top_teams_pages(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None, limit: int | None = None, page: int | None = None, max_pages: int | None = None) -> AsyncIterator[t.LeaguesTopTeamsResponse]:
         """Top teams: every page, one envelope at a time.
 
         Stops when the list ends, or after max_pages pages.
