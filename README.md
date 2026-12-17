@@ -170,7 +170,7 @@ without the stream, an ended free trial, too many connections), the loop raises 
 
 ## Help
 
-Questions, ideas and what you built: the [developer Discord](https://datasportsapi.com/discord) (#python), or
+Questions, ideas and what you built:
 [info@datasportsapi.com](mailto:info@datasportsapi.com). Guide: https://datasportsapi.com/sdks/python/
 
 ## License
