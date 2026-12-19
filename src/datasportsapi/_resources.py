@@ -243,7 +243,7 @@ class FixturesResource(_Resource):
         """
         return self._client._request("GET", f"/v2/fixtures/{_p(id)}/win-probability/source", None, None)
 
-    def shotmap(self, id: int | str, *, team: Literal["home", "away"] | None = None, player: str | None = None) -> t.FixturesShotmapResponse:
+    def shotmap(self, id: int | str, *, team: Literal["home", "away"] | None = None, player: int | None = None) -> t.FixturesShotmapResponse:
         """Shot map.
 
         Plans: pro, business, enterprise.
@@ -1227,7 +1227,7 @@ class LeaguesResource(_Resource):
         """
         return self._client._request("GET", "/v2/leagues/popular", {"sport": sport, "country": country}, None)
 
-    def odds(self, id: int | str, *, season: str) -> t.LeaguesOddsResponse:
+    def odds(self, id: int | str, *, season: int) -> t.LeaguesOddsResponse:
         """League odds.
 
         Plans: business, enterprise.
@@ -2071,7 +2071,7 @@ class AsyncFixturesResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/win-probability/source", None, None)
 
-    async def shotmap(self, id: int | str, *, team: Literal["home", "away"] | None = None, player: str | None = None) -> t.FixturesShotmapResponse:
+    async def shotmap(self, id: int | str, *, team: Literal["home", "away"] | None = None, player: int | None = None) -> t.FixturesShotmapResponse:
         """Shot map.
 
         Plans: pro, business, enterprise.
@@ -3063,7 +3063,7 @@ class AsyncLeaguesResource(_Resource):
         """
         return await self._client._request("GET", "/v2/leagues/popular", {"sport": sport, "country": country}, None)
 
-    async def odds(self, id: int | str, *, season: str) -> t.LeaguesOddsResponse:
+    async def odds(self, id: int | str, *, season: int) -> t.LeaguesOddsResponse:
         """League odds.
 
         Plans: business, enterprise.

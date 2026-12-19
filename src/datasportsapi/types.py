@@ -4178,7 +4178,7 @@ class WsSnapshot(TypedDict):
 
 
 class WsDelta(TypedDict):
-    """Sent when a single fixture changes. On the four list channels (livescores, sport:{slug}, league:{id}, team:{id}), every delta concerns a fixture the channel already sent you, either in its snapshot or as a `fixture` frame, and a fixture that drops out of the channel (finished, canceled) receives one final delta reporting that. Deltas cover both live-feed updates and the corrections a board refresh produces. Since 2026-12-07 a step backwards (a score that goes DOWN, an earlier period, a finished match in play again) waits for a second look: about a second after it comes in, the event is read again, and only if that read agrees (a goal disallowed, a basket corrected) is the delta sent, roughly a second later than it used to be; if the read disagrees, or the source reverts first, you get nothing. A match that goes back twice inside 10 minutes to a state it had already left (same scores on both sides, same period) counts as flapping: none of those returns is sent until it has stayed quiet for 10 minutes. Rising scores and periods that move on are sent at once. REST, webhooks and the livescores and fixture:{id} deltas apply the same check. A REST refetch of /fixtures/{id} may still be a few seconds ahead, so resync from time to time if you need exact values."""
+    """Sent when a single fixture changes. On the four list channels (livescores, sport:{slug}, league:{id}, team:{id}), every delta concerns a fixture the channel already sent you, either in its snapshot or as a `fixture` frame, and a fixture that drops out of the channel (finished, canceled) receives a delta reporting that, and figures that settle up to 30 minutes after the finish (the score, the winner, per-period numbers; a last point can land right after the match reads as ended) arrive as one more delta on those channels. Anything corrected after that window never comes through them, since the fixture is gone from the set: read it on `fixture:{id}`, in the live wire, through fixture.score / fixture.status webhooks, or by polling `GET /v2/fixtures/changed`. Deltas cover both live-feed updates and the corrections a board refresh produces. Since 2026-12-07 a step backwards (a score that goes DOWN, an earlier period, a finished match in play again) waits for a second look: about a second after it comes in, the event is read again, and only if that read agrees (a goal disallowed, a basket corrected) is the delta sent, roughly a second later than it used to be; if the read disagrees, or the source reverts first, you get nothing. A match that goes back twice inside 10 minutes to a state it had already left (same scores on both sides, same period) counts as flapping: none of those returns is sent until it has stayed quiet for 10 minutes. Rising scores and periods that move on are sent at once. REST, webhooks and the livescores and fixture:{id} deltas apply the same check. A REST refetch of /fixtures/{id} may still be a few seconds ahead, so resync from time to time if you need exact values."""
     type: Literal["delta"]
     channel: str
     seq: int
@@ -5603,6 +5603,7 @@ class FixturesShotmapMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/shotmap: count, plus team or player in basketball, whichever the request named."""
     count: int
     team: str
+    player: int
     media: str | None
 
 
@@ -5731,6 +5732,7 @@ class FixturesPointSequenceResponse(_FixturesPointSequenceResponseRequired, tota
 
 class FixturesPointSequenceMeta(TypedDict, total=False):
     """meta of GET /v2/fixtures/{id}/point-sequence: count."""
+    count: int
     media: str | None
 
 
@@ -5986,6 +5988,7 @@ class TeamsFixturesMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    discipline: str
     media: str | None
 
 
@@ -6001,6 +6004,7 @@ class TeamsSquadResponse(_TeamsSquadResponseRequired, total=False):
 class TeamsSquadMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/squad: count, supportStaff."""
     count: int
+    supportStaff: list[SupportStaffMember]
     media: str | None
 
 
@@ -6015,6 +6019,7 @@ class TeamsDepthChartResponse(_TeamsDepthChartResponseRequired, total=False):
 
 class TeamsDepthChartMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/depth-chart: count."""
+    count: int
     media: str | None
 
 
@@ -6031,6 +6036,7 @@ class TeamsTransfersMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/transfers: arrivalCount, departureCount; historyFrom when your plan's window left older moves out."""
     arrivalCount: int
     departureCount: int
+    historyFrom: str
     media: str | None
 
 
@@ -6112,6 +6118,7 @@ class TeamsRaceSeasonsResponse(_TeamsRaceSeasonsResponseRequired, total=False):
 
 class TeamsRaceSeasonsMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/race-seasons: count."""
+    count: int
     media: str | None
 
 
@@ -6331,6 +6338,8 @@ class TeamsPerformanceResponse(_TeamsPerformanceResponseRequired, total=False):
 
 class TeamsPerformanceMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/performance: count, and historyFrom if your plan caused older matches to be dropped."""
+    count: int
+    historyFrom: str
     media: str | None
 
 
@@ -6345,6 +6354,7 @@ class TeamsFeaturedPlayersResponse(_TeamsFeaturedPlayersResponseRequired, total=
 
 class TeamsFeaturedPlayersMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/featured-players: count."""
+    count: int
     media: str | None
 
 
@@ -6359,6 +6369,7 @@ class TeamsRecentLeaguesResponse(_TeamsRecentLeaguesResponseRequired, total=Fals
 
 class TeamsRecentLeaguesMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/recent-leagues: count."""
+    count: int
     media: str | None
 
 
@@ -6373,6 +6384,7 @@ class TeamsVideosResponse(_TeamsVideosResponseRequired, total=False):
 
 class TeamsVideosMeta(TypedDict, total=False):
     """meta of GET /v2/teams/{id}/videos: count."""
+    count: int
     media: str | None
 
 
@@ -6402,6 +6414,7 @@ class PlayersTransfersResponse(_PlayersTransfersResponseRequired, total=False):
 class PlayersTransfersMeta(TypedDict, total=False):
     """meta of GET /v2/players/{id}/transfers: count; historyFrom when your plan's window left older moves out."""
     count: int
+    historyFrom: str
     media: str | None
 
 
@@ -6425,6 +6438,7 @@ class TransfersListMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    historyFrom: str
     media: str | None
 
 
@@ -6641,6 +6655,8 @@ class PlayersLastYearResponse(_PlayersLastYearResponseRequired, total=False):
 
 class PlayersLastYearMeta(TypedDict, total=False):
     """meta of GET /v2/players/{id}/last-year: count (lines), and historyFrom if your plan caused older lines to be dropped."""
+    count: int
+    historyFrom: str
     media: str | None
 
 
@@ -6655,6 +6671,7 @@ class PlayersVideosResponse(_PlayersVideosResponseRequired, total=False):
 
 class PlayersVideosMeta(TypedDict, total=False):
     """meta of GET /v2/players/{id}/videos: count."""
+    count: int
     media: str | None
 
 
@@ -6963,6 +6980,7 @@ class LeaguesTransfersMeta(TypedDict, total=False):
     page: int
     count: int
     hasNextPage: bool
+    historyFrom: str
     media: str | None
 
 
@@ -7663,6 +7681,7 @@ class AgenciesTransfersResponse(_AgenciesTransfersResponseRequired, total=False)
 class AgenciesTransfersMeta(TypedDict, total=False):
     """meta of GET /v2/agencies/{id}/transfers: count; historyFrom when your plan's window left older moves out."""
     count: int
+    historyFrom: str
     media: str | None
 
 
@@ -7838,6 +7857,8 @@ class LeaguesOddsResponse(_LeaguesOddsResponseRequired, total=False):
 
 class LeaguesOddsMeta(TypedDict, total=False):
     """meta of GET /v2/leagues/{id}/odds: season, count (number of markets)."""
+    season: int
+    count: int
     media: str | None
 
 
