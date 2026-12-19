@@ -1562,7 +1562,7 @@ class SearchResource(_Resource):
 
 
 class OddsResource(_Resource):
-    """Odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
+    """Standard odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
     """
 
     def list(self, *, sport: Literal["football", "tennis", "basketball", "ice-hockey", "esports", "volleyball", "handball", "baseball", "american-football", "rugby", "cricket", "mma", "table-tennis", "darts", "snooker", "futsal", "badminton", "waterpolo", "cycling", "motorsport", "minifootball", "floorball", "bandy", "padel", "aussie-rules", "beach-volley"], date: str | None = None, tz: str | None = None) -> t.OddsListResponse:
@@ -1572,6 +1572,187 @@ class OddsResource(_Resource):
         Docs: https://datasportsapi.com/docs/odds/list/
         """
         return self._client._request("GET", "/v2/odds", {"sport": sport, "date": date, "tz": tz}, None)
+
+
+class PremiumResource(_Resource):
+    """Premium odds. A second, deeper odds product beside the Standard odds: a much wider market list for every event (player, period and alternative-line markets among them), a record of each price move, and live prices pushed while a match is on. Ids are our own, and an event carries `fixtureId` when one of our fixtures' odds references name it. It is included on Business and Enterprise during the introductory period; any other key, and every widget key, MCP key and the AI chat, receives 403 entitlement_required. Live in-play markets are served now (/v2/premium-odds/sports lists the sports); pre-match markets, outrights and racing are being added. Live changes arrive on the premiumOdds:live, premiumOdds:live:{sport} and premiumOdds:event:{id} WebSocket channels. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
+    """
+
+    def sports(self) -> t.PremiumSportsResponse:
+        """Premium sports.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/sports/
+        """
+        return self._client._request("GET", "/v2/premium-odds/sports", None, None)
+
+    def competitions(self, *, sport: str, region: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumCompetitionsResponse:
+        """Premium competitions.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/competitions/
+        """
+        return self._client._request("GET", "/v2/premium-odds/competitions", {"sport": sport, "region": region, "cursor": cursor, "limit": limit}, None)
+
+    def competition(self, id: int | str) -> t.PremiumCompetitionResponse:
+        """Premium competition.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/competition/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/competitions/{_p(id)}", None, None)
+
+    def events(self, *, sport: str | None = None, competition: int | None = None, fixture: int | None = None, phase: Literal["prematch", "inplay", "ended"] | None = None, from_: str | None = None, to: str | None = None, updated_since: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventsResponse:
+        """Premium events.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/events/
+        """
+        return self._client._request("GET", "/v2/premium-odds/events", {"sport": sport, "competition": competition, "fixture": fixture, "phase": phase, "from": from_, "to": to, "updatedSince": updated_since, "cursor": cursor, "limit": limit}, None)
+
+    def live_events(self, *, sport: str | None = None) -> t.PremiumLiveEventsResponse:
+        """Live premium events.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/live-events/
+        """
+        return self._client._request("GET", "/v2/premium-odds/events/live", {"sport": sport}, None)
+
+    def event(self, id: int | str) -> t.PremiumEventResponse:
+        """Premium event.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}", None, None)
+
+    def event_markets(self, id: int | str, *, phase: Literal["prematch", "inplay"] | None = None, group: str | None = None, type: int | None = None) -> t.PremiumEventMarketsResponse:
+        """Event markets.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-markets/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/markets", {"phase": phase, "group": group, "type": type}, None)
+
+    def event_market(self, id: int | str, market_id: int | str) -> t.PremiumEventMarketResponse:
+        """Event market.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-market/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/markets/{_p(market_id)}", None, None)
+
+    def event_history(self, id: int | str, *, market: int | None = None, selection: int | None = None, since: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventHistoryResponse:
+        """Price history.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-history/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/history", {"market": market, "selection": selection, "since": since, "cursor": cursor, "limit": limit}, None)
+
+    def event_result(self, id: int | str) -> t.PremiumEventResultResponse:
+        """Event result.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-result/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/result", None, None)
+
+    def fixture_markets(self, id: int | str) -> t.PremiumFixtureMarketsResponse:
+        """Fixture premium markets.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/fixture-markets/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/fixtures/{_p(id)}/markets", None, None)
+
+    def market_types(self, *, sport: str) -> t.PremiumMarketTypesResponse:
+        """Market types.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/market-types/
+        """
+        return self._client._request("GET", "/v2/premium-odds/market-types", {"sport": sport}, None)
+
+    def results(self, *, sport: str | None = None, date: str, cursor: str | None = None, limit: int | None = None) -> t.PremiumResultsResponse:
+        """Premium results.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/results/
+        """
+        return self._client._request("GET", "/v2/premium-odds/results", {"sport": sport, "date": date, "cursor": cursor, "limit": limit}, None)
+
+    def outrights(self, *, sport: str | None = None, competition: int | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumOutrightsResponse:
+        """Premium outrights.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/outrights/
+        """
+        return self._client._request("GET", "/v2/premium-odds/outrights", {"sport": sport, "competition": competition, "cursor": cursor, "limit": limit}, None)
+
+    def outright(self, id: int | str) -> t.PremiumOutrightResponse:
+        """Premium outright.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/outright/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/outrights/{_p(id)}", None, None)
+
+    def racing_meetings(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"], date: str, region: str | None = None) -> t.PremiumRacingMeetingsResponse:
+        """Racing meetings.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/racing-meetings/
+        """
+        return self._client._request("GET", "/v2/premium-odds/racing/meetings", {"sport": sport, "date": date, "region": region}, None)
+
+    def racing_meeting(self, id: int | str) -> t.PremiumRacingMeetingResponse:
+        """Racing meeting.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/racing-meeting/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/racing/meetings/{_p(id)}", None, None)
+
+    def next_races(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"] | None = None, limit: int | None = None) -> t.PremiumNextRacesResponse:
+        """Next races.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/next-races/
+        """
+        return self._client._request("GET", "/v2/premium-odds/racing/races/next", {"sport": sport, "limit": limit}, None)
+
+    def race(self, id: int | str) -> t.PremiumRaceResponse:
+        """Race card.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/race/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/racing/races/{_p(id)}", None, None)
+
+    def race_result(self, id: int | str) -> t.PremiumRaceResultResponse:
+        """Race result.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/race-result/
+        """
+        return self._client._request("GET", f"/v2/premium-odds/racing/races/{_p(id)}/result", None, None)
+
+    def race_results(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"], date: str, cursor: str | None = None, limit: int | None = None) -> t.PremiumRaceResultsResponse:
+        """Race results.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/race-results/
+        """
+        return self._client._request("GET", "/v2/premium-odds/racing/results", {"sport": sport, "date": date, "cursor": cursor, "limit": limit}, None)
+
+    def antepost(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"], cursor: str | None = None, limit: int | None = None) -> t.PremiumAntepostResponse:
+        """Ante-post races.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/antepost/
+        """
+        return self._client._request("GET", "/v2/premium-odds/racing/antepost", {"sport": sport, "cursor": cursor, "limit": limit}, None)
 
 
 class TrackingResource(_Resource):
@@ -3235,7 +3416,7 @@ class AsyncSearchResource(_Resource):
 
 
 class AsyncOddsResource(_Resource):
-    """Odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
+    """Standard odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
 
     The asyncio twin: every method is awaited.
     """
@@ -3247,6 +3428,189 @@ class AsyncOddsResource(_Resource):
         Docs: https://datasportsapi.com/docs/odds/list/
         """
         return await self._client._request("GET", "/v2/odds", {"sport": sport, "date": date, "tz": tz}, None)
+
+
+class AsyncPremiumResource(_Resource):
+    """Premium odds. A second, deeper odds product beside the Standard odds: a much wider market list for every event (player, period and alternative-line markets among them), a record of each price move, and live prices pushed while a match is on. Ids are our own, and an event carries `fixtureId` when one of our fixtures' odds references name it. It is included on Business and Enterprise during the introductory period; any other key, and every widget key, MCP key and the AI chat, receives 403 entitlement_required. Live in-play markets are served now (/v2/premium-odds/sports lists the sports); pre-match markets, outrights and racing are being added. Live changes arrive on the premiumOdds:live, premiumOdds:live:{sport} and premiumOdds:event:{id} WebSocket channels. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
+
+    The asyncio twin: every method is awaited.
+    """
+
+    async def sports(self) -> t.PremiumSportsResponse:
+        """Premium sports.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/sports/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/sports", None, None)
+
+    async def competitions(self, *, sport: str, region: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumCompetitionsResponse:
+        """Premium competitions.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/competitions/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/competitions", {"sport": sport, "region": region, "cursor": cursor, "limit": limit}, None)
+
+    async def competition(self, id: int | str) -> t.PremiumCompetitionResponse:
+        """Premium competition.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/competition/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/competitions/{_p(id)}", None, None)
+
+    async def events(self, *, sport: str | None = None, competition: int | None = None, fixture: int | None = None, phase: Literal["prematch", "inplay", "ended"] | None = None, from_: str | None = None, to: str | None = None, updated_since: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventsResponse:
+        """Premium events.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/events/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/events", {"sport": sport, "competition": competition, "fixture": fixture, "phase": phase, "from": from_, "to": to, "updatedSince": updated_since, "cursor": cursor, "limit": limit}, None)
+
+    async def live_events(self, *, sport: str | None = None) -> t.PremiumLiveEventsResponse:
+        """Live premium events.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/live-events/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/events/live", {"sport": sport}, None)
+
+    async def event(self, id: int | str) -> t.PremiumEventResponse:
+        """Premium event.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}", None, None)
+
+    async def event_markets(self, id: int | str, *, phase: Literal["prematch", "inplay"] | None = None, group: str | None = None, type: int | None = None) -> t.PremiumEventMarketsResponse:
+        """Event markets.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-markets/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/markets", {"phase": phase, "group": group, "type": type}, None)
+
+    async def event_market(self, id: int | str, market_id: int | str) -> t.PremiumEventMarketResponse:
+        """Event market.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-market/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/markets/{_p(market_id)}", None, None)
+
+    async def event_history(self, id: int | str, *, market: int | None = None, selection: int | None = None, since: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventHistoryResponse:
+        """Price history.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-history/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/history", {"market": market, "selection": selection, "since": since, "cursor": cursor, "limit": limit}, None)
+
+    async def event_result(self, id: int | str) -> t.PremiumEventResultResponse:
+        """Event result.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/event-result/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/events/{_p(id)}/result", None, None)
+
+    async def fixture_markets(self, id: int | str) -> t.PremiumFixtureMarketsResponse:
+        """Fixture premium markets.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/fixture-markets/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/fixtures/{_p(id)}/markets", None, None)
+
+    async def market_types(self, *, sport: str) -> t.PremiumMarketTypesResponse:
+        """Market types.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/market-types/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/market-types", {"sport": sport}, None)
+
+    async def results(self, *, sport: str | None = None, date: str, cursor: str | None = None, limit: int | None = None) -> t.PremiumResultsResponse:
+        """Premium results.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/results/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/results", {"sport": sport, "date": date, "cursor": cursor, "limit": limit}, None)
+
+    async def outrights(self, *, sport: str | None = None, competition: int | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumOutrightsResponse:
+        """Premium outrights.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/outrights/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/outrights", {"sport": sport, "competition": competition, "cursor": cursor, "limit": limit}, None)
+
+    async def outright(self, id: int | str) -> t.PremiumOutrightResponse:
+        """Premium outright.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/outright/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/outrights/{_p(id)}", None, None)
+
+    async def racing_meetings(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"], date: str, region: str | None = None) -> t.PremiumRacingMeetingsResponse:
+        """Racing meetings.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/racing-meetings/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/racing/meetings", {"sport": sport, "date": date, "region": region}, None)
+
+    async def racing_meeting(self, id: int | str) -> t.PremiumRacingMeetingResponse:
+        """Racing meeting.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/racing-meeting/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/racing/meetings/{_p(id)}", None, None)
+
+    async def next_races(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"] | None = None, limit: int | None = None) -> t.PremiumNextRacesResponse:
+        """Next races.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/next-races/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/racing/races/next", {"sport": sport, "limit": limit}, None)
+
+    async def race(self, id: int | str) -> t.PremiumRaceResponse:
+        """Race card.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/race/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/racing/races/{_p(id)}", None, None)
+
+    async def race_result(self, id: int | str) -> t.PremiumRaceResultResponse:
+        """Race result.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/race-result/
+        """
+        return await self._client._request("GET", f"/v2/premium-odds/racing/races/{_p(id)}/result", None, None)
+
+    async def race_results(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"], date: str, cursor: str | None = None, limit: int | None = None) -> t.PremiumRaceResultsResponse:
+        """Race results.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/race-results/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/racing/results", {"sport": sport, "date": date, "cursor": cursor, "limit": limit}, None)
+
+    async def antepost(self, *, sport: Literal["horse-racing", "greyhound-racing", "trotting"], cursor: str | None = None, limit: int | None = None) -> t.PremiumAntepostResponse:
+        """Ante-post races.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/premium/antepost/
+        """
+        return await self._client._request("GET", "/v2/premium-odds/racing/antepost", {"sport": sport, "cursor": cursor, "limit": limit}, None)
 
 
 class AsyncTrackingResource(_Resource):
@@ -3365,6 +3729,7 @@ class _SyncResources:
     venues: VenuesResource
     search: SearchResource
     odds: OddsResource
+    premium: PremiumResource
     tracking: TrackingResource
     exports: ExportsResource
 
@@ -3386,6 +3751,7 @@ class _SyncResources:
         self.venues = VenuesResource(self)
         self.search = SearchResource(self)
         self.odds = OddsResource(self)
+        self.premium = PremiumResource(self)
         self.tracking = TrackingResource(self)
         self.exports = ExportsResource(self)
 
@@ -3410,6 +3776,7 @@ class _AsyncResources:
     venues: AsyncVenuesResource
     search: AsyncSearchResource
     odds: AsyncOddsResource
+    premium: AsyncPremiumResource
     tracking: AsyncTrackingResource
     exports: AsyncExportsResource
 
@@ -3431,5 +3798,6 @@ class _AsyncResources:
         self.venues = AsyncVenuesResource(self)
         self.search = AsyncSearchResource(self)
         self.odds = AsyncOddsResource(self)
+        self.premium = AsyncPremiumResource(self)
         self.tracking = AsyncTrackingResource(self)
         self.exports = AsyncExportsResource(self)
