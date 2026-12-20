@@ -3784,6 +3784,8 @@ class PremiumEvent(_PremiumEventRequired, total=False):
     """A premium odds event, meaning a match before or during play. Ids are ours; `fixtureId` leads to the matching fixture."""
     mergedIds: list[int]
     refs: PremiumEventRefs
+    stale: bool
+    staleSince: str | None
 
 
 class PremiumEventRefs(TypedDict, total=False):
@@ -3813,6 +3815,8 @@ class PremiumLiveEvent(_PremiumLiveEventRequired, total=False):
     """An event in play together with its headline markets (GET /v2/premium-odds/events/live)."""
     mergedIds: list[int]
     refs: PremiumLiveEventRefs
+    stale: bool
+    staleSince: str | None
 
 
 class PremiumLiveEventRefs(TypedDict, total=False):
@@ -4603,6 +4607,17 @@ class WsPremiumEventRemoved(TypedDict):
     ts: int
     eventId: int
     reason: Literal["ended", "removed"]
+
+
+class WsPremiumEventStale(TypedDict):
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-19). An in-play event's data went quiet (`stale: true`) or flows again (`stale: false`); one frame per change, and an event can go stale more than once. Write `stale` and `staleSince` onto the event. An event that leaves play while stale gets no `stale: false`: its `eventRemoved` closes it. Prices stay as last shown by the source and we do not suspend markets because of it."""
+    type: Literal["eventStale"]
+    channel: str
+    seq: int
+    ts: int
+    eventId: int
+    stale: bool
+    staleSince: str | None
 
 
 # One of the two sides in a fixture.
