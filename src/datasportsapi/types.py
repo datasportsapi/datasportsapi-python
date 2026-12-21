@@ -8059,6 +8059,7 @@ class PremiumEventHistoryMeta(TypedDict, total=False):
     limit: int
     count: int
     nextCursor: str | None
+    archivedBefore: str | None
     media: str | None
 
 
