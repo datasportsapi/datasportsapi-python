@@ -3609,7 +3609,7 @@ class TennisViolation(TypedDict):
 
 
 class TimelineEvent(TypedDict):
-    """One entry of a match timeline in basketball, ice hockey or darts, since 2026-11-23 football and tennis, since 2026-11-24 table tennis and American football, and since 2026-11-27 baseball: shots with where they were taken, saves, penalties, goals, set pieces and periods, and in darts each dart and each visit. Live since 2026-11-13, roughly 5 seconds after the moment (football and tennis about 1–2 seconds; also pushed as timelineEvent frames on tracking:{id}); the source can still revise or withdraw an event afterwards. Events the source withdrew are not included, and since 2026-11-28 neither is a football goal that VAR ruled out, even though the source still lists it. Since 2026-11-29 a repeated goal, card, penalty, timeout, injury or period score row, posted by the source at the same second with identical content (and the same player where there is one), is listed only once. Since 2026-11-30 an end-of-match row that comes back identical, with no new period begun in between, is also kept just once. Football and tennis timelines exist only for matches captured live."""
+    """One entry of a match timeline in basketball, ice hockey or darts, since 2026-11-23 football and tennis, since 2026-11-24 table tennis and American football, and since 2026-11-27 baseball: shots with where they were taken, saves, penalties, goals, set pieces and periods, and in darts each dart and each visit. Live since 2026-11-13, roughly 5 seconds after the moment (football and tennis about 2 seconds, 4 at most; also pushed as timelineEvent frames on tracking:{id}); the source can still revise or withdraw an event afterwards. Events the source withdrew are not included, and since 2026-11-28 neither is a football goal that VAR ruled out, even though the source still lists it. Since 2026-11-29 a repeated goal, card, penalty, timeout, injury or period score row, posted by the source at the same second with identical content (and the same player where there is one), is listed only once. Since 2026-11-30 an end-of-match row that comes back identical, with no new period begun in between, is also kept just once. Football and tennis timelines exist only for matches captured live."""
     key: str
     type: str
     name: str | None
@@ -3633,6 +3633,7 @@ class TimelineEvent(TypedDict):
     freeThrow: TimelineFreeThrow | None
     basketball: TimelineBasketball | None
     iceHockey: TimelineIceHockey | None
+    football: TimelineFootball | None
 
 
 class TimelineDarts(TypedDict):
@@ -3711,6 +3712,11 @@ class TimelineIceHockey(TypedDict):
     playerPosition: str
 
 
+class TimelineFootball(TypedDict):
+    """Football-specific part of a timeline event (since 2026-12-20), holding the state of play of a matchSituation event; null on all other football events."""
+    situation: str
+
+
 class BaseballBases(TypedDict):
     """The three bases and whether a runner stands on each."""
     first: bool
@@ -3776,12 +3782,14 @@ class _PremiumEventRequired(TypedDict):
     score: PremiumScore | None
     clock: PremiumClock | None
     marketCount: int
+    coverage: PremiumCoverage | None
     fixtureId: int | None
     updatedAt: str
 
 
 class PremiumEvent(_PremiumEventRequired, total=False):
     """A premium odds event, meaning a match before or during play. Ids are ours; `fixtureId` leads to the matching fixture."""
+    sidesSwapped: bool
     mergedIds: list[int]
     refs: PremiumEventRefs
     stale: bool
@@ -3806,13 +3814,15 @@ class _PremiumLiveEventRequired(TypedDict):
     score: PremiumScore | None
     clock: PremiumClock | None
     marketCount: int
+    coverage: PremiumCoverage | None
     fixtureId: int | None
     updatedAt: str
     headline: list[PremiumMarket]
 
 
 class PremiumLiveEvent(_PremiumLiveEventRequired, total=False):
-    """An event in play together with its headline markets (GET /v2/premium-odds/events/live)."""
+    """An event in play together with its headline markets (GET /v2/premium-odds/events/live, and the premiumOdds:live snapshot)."""
+    sidesSwapped: bool
     mergedIds: list[int]
     refs: PremiumLiveEventRefs
     stale: bool
@@ -3854,6 +3864,7 @@ class _PremiumMarketRequired(TypedDict):
 class PremiumMarket(_PremiumMarketRequired, total=False):
     """A single market of an event, race or outright, with every selection in it."""
     refs: PremiumMarketRefs
+    stale: bool
 
 
 class PremiumMarketRefs(TypedDict, total=False):
@@ -4225,7 +4236,7 @@ class WsRestored(TypedDict):
 
 
 class WsSubscribed(TypedDict):
-    """Acknowledges a subscribe that produced no snapshot: either a `lastSeq` replay (sent once the replayed frames have gone out) or a repeat subscribe to a channel you already hold."""
+    """Confirms a subscribe. It follows the frames of a `lastSeq` replay, answers a second subscribe to a channel you already hold, and, for the scout and premium odds channels, is always the first of a pair: every state delivery there (subscribe, resync, or a gap beyond replay) is this frame immediately followed by a `scoutSnapshot` or `premiumOddsSnapshot` that has no seq and is valid at this frame's seq."""
     type: Literal["subscribed"]
     channel: str
     seq: int
@@ -4384,7 +4395,7 @@ class WsOdds(TypedDict):
 
 
 class WsBall(TypedDict):
-    """On tracking:{fixtureId} (since 2026-11-12): one new position of the live ball track — about 14 a minute of football play, about one per tennis shot — sent within roughly a second after the source records it. Add it to the end of the ball list you got with the snapshot."""
+    """On tracking:{fixtureId} (since 2026-11-12): one new position of the live ball track — about 14 a minute of football play, about one per tennis shot — sent within roughly a second after the source records it; football frames carry the side in possession (since 2026-12-20). Add it to the end of the ball list you got with the snapshot."""
     type: Literal["ball"]
     channel: str
     seq: int
@@ -4406,7 +4417,7 @@ class WsTrackedEvent(TypedDict):
 
 
 class WsTimelineEvent(TypedDict):
-    """On tracking:{fixtureId} (since 2026-11-13): one timeline event — basketball, ice hockey and darts; since 2026-11-23 also football and tennis; since 2026-11-24 table tennis and American football; since 2026-11-27 baseball, pitch by pitch — roughly 5 seconds after the moment in the first three (about 4 – 8 a minute in basketball, about 25 – 30 in darts), some 1–2 seconds in football and tennis (a few a minute) and about a second in table tennis and American football. With upsert, add it or overwrite the one under the same key (a revision; earlier positions in a period can shift once its shots show which way the side attacks); with remove, the source has withdrawn it. Start from the snapshot’s timeline and apply every frame by key."""
+    """On tracking:{fixtureId} (since 2026-11-13): one timeline event — basketball, ice hockey and darts; since 2026-11-23 also football and tennis; since 2026-11-24 table tennis and American football; since 2026-11-27 baseball, pitch by pitch — roughly 5 seconds after the moment in the first three (about 4 – 8 a minute in basketball, about 25 – 30 in darts), some 2 seconds (4 at most) in football and tennis (a few a minute) and about a second in table tennis and American football. Football frames can also be matchSituation (state of play, roughly 18 a minute) or possession (ball changed sides) events (since 2026-12-20); the snapshot never contains these. With upsert, add it or overwrite the one under the same key (a revision; earlier positions in a period can shift once its shots show which way the side attacks); with remove, the source has withdrawn it. Start from the snapshot’s timeline and apply every frame by key."""
     type: Literal["timelineEvent"]
     channel: str
     seq: int
@@ -4505,7 +4516,7 @@ class WsError(_WsErrorRequired, total=False):
 
 
 class WsPremiumOddsSnapshot(TypedDict):
-    """Premium odds channels, since 2026-12-18: the full state of the channel, sent after subscribing and after a resync instead of a snapshot frame. It follows the `subscribed` frame at that frame's seq and has no seq itself; the next frame carries seq + 1. Throw away what you held for the channel and use this."""
+    """Premium odds channels, since 2026-12-18: the full state of the channel, sent after subscribing and after a resync instead of a snapshot frame. It follows the `subscribed` frame at that frame's seq and has no seq itself; the next frame carries seq + 1. Throw away what you held for the channel and use this. Remember the seq of that `subscribed` frame as your last seq, since a reconnect passes it as `lastSeq`. A `lastSeq` replay delivers no snapshot, because the replayed frames already bring you current. On premiumOdds:live and premiumOdds:live:{sport} each event's `headline` holds up to three of its main in-play markets."""
     type: Literal["premiumOddsSnapshot"]
     channel: str
     ts: int
@@ -4531,7 +4542,7 @@ class WsPremiumPriceChangesItem(TypedDict):
 
 
 class WsPremiumMarket(TypedDict):
-    """Sent on premiumOdds:event:{id}, and on the live channels for headline markets of an event in play. A market appeared, or its name, columns or selections changed. It always carries the WHOLE market: insert or replace by `market.id`."""
+    """Sent on premiumOdds:event:{id}, and on the live channels for headline markets of an in-play event. A market appeared, or its name, columns or selections changed. It carries the ENTIRE market: insert or replace under `market.id` (on live channels, inside the `headline` of the event named by `eventId`). On those channels it is also the way a market enters an event's headline (since 2026-12-21)."""
     type: Literal["market"]
     channel: str
     seq: int
@@ -4541,7 +4552,7 @@ class WsPremiumMarket(TypedDict):
 
 
 class WsPremiumMarketStatus(TypedDict):
-    """Sent on premiumOdds:event:{id}, and on the live channels for headline markets of an event in play. A market as a whole was suspended, reopened or closed; set its status."""
+    """Sent on premiumOdds:event:{id}, and on the live channels for headline markets of an event in play. A market as a whole was suspended, reopened or closed; set its status. Closed means the market is not offered any more: show it as closed or delete it. When an event enters play, ends or is removed, every market it had before the start receives one such frame with closed (since 2026-12-21). A market left with no open or suspended selection stays listed for a brief grace period, then departs through one closed frame, and reappears in full as `market` if selections come back."""
     type: Literal["marketStatus"]
     channel: str
     seq: int
@@ -4552,7 +4563,7 @@ class WsPremiumMarketStatus(TypedDict):
 
 
 class WsPremiumMarketRemoved(TypedDict):
-    """Sent on premiumOdds:event:{id}. A market no longer exists, so delete it. When the source just stops listing a market, a `marketStatus` frame with closed is the usual signal."""
+    """Sent on premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-21). A market dropped out of the event's `headline`: a stronger main market overtook it, it closed, or it is no longer served. Take it out of that event's headline; premiumOdds:event:{id} may still list it. That channel gets no such frame at present: a market the source stops listing shows up there as `marketStatus` closed, and you can handle it alike."""
     type: Literal["marketRemoved"]
     channel: str
     seq: int
@@ -4581,17 +4592,19 @@ class _WsPremiumEventStateRequired(TypedDict):
 
 
 class WsPremiumEventState(_WsPremiumEventStateRequired, total=False):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event's state changed: merge the keys that are present, a null sets the value to null."""
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event's state moved: copy over the keys present (a null stores null) and leave absent ones alone. `fixtureId` can travel by itself when an event is first tied to one of our fixtures. When an event leaves play, its `eventRemoved` goes out first and this frame (phase ended or removed) straight after; on the live channels, ignore event frames for an event you have dropped."""
     phase: PremiumEventPhase
     statusText: str | None
     score: PremiumScore | None
     clock: PremiumClock | None
     startsAt: str | None
     fixtureId: int | None
+    sidesSwapped: bool
+    coverage: PremiumCoverage | None
 
 
 class WsPremiumEventAdded(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. An event went into play. On the live channels put it in your list; `market` frames then bring its headline markets."""
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event entered play. Its `headline` is empty in this frame; headline markets arrive afterwards as `market` frames. On the live channels add the event to your list. On premiumOdds:event:{id}, adopt its fields as the event's state and keep the markets you hold."""
     type: Literal["eventAdded"]
     channel: str
     seq: int
@@ -4600,7 +4613,7 @@ class WsPremiumEventAdded(TypedDict):
 
 
 class WsPremiumEventRemoved(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event has left play: it ended, or the source dropped it. Remove it from your list on the live channels."""
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event left play, either by ending or because the source no longer lists it. On the live channels take it off your list; premiumOdds:event:{id} stays open, and an `eventState` carrying the new `phase` normally comes next."""
     type: Literal["eventRemoved"]
     channel: str
     seq: int
@@ -4610,7 +4623,7 @@ class WsPremiumEventRemoved(TypedDict):
 
 
 class WsPremiumEventStale(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-19). An in-play event's data went quiet (`stale: true`) or flows again (`stale: false`); one frame per change, and an event can go stale more than once. Write `stale` and `staleSince` onto the event. An event that leaves play while stale gets no `stale: false`: its `eventRemoved` closes it. Prices stay as last shown by the source and we do not suspend markets because of it."""
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-19). In play, the event's feed went silent (`stale: true`) or resumed (`stale: false`), one frame per change; an event can turn stale repeatedly. Before the start (since 2026-12-20, premiumOdds:event:{id} only) it says that the event's prices are overdue for a refresh (`stale: true`) or have been refreshed (`stale: false`); if a stale pre-match event enters play, it receives `stale: false`, unless it is also stale once in play. Store `stale` and `staleSince` on the event. Should an event leave play while stale, no closing `stale: false` follows; `eventRemoved` ends it. A market's own `stale` never travels in this frame; read it over REST. Prices remain as the source last showed them and we suspend no market on this account."""
     type: Literal["eventStale"]
     channel: str
     seq: int
@@ -4618,6 +4631,17 @@ class WsPremiumEventStale(TypedDict):
     eventId: int
     stale: bool
     staleSince: str | None
+
+
+class WsPremiumEventUnlinked(TypedDict):
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-21). The event is no longer one of fixture `fixtureId`'s: a client that files premium odds under our fixtures should remove the event with its markets and prices from that fixture, since they never belonged to that bout. An `eventState` with the new `fixtureId` (null if none) follows immediately. The event stays what it was: channel, markets and the REST read of the event keep working."""
+    type: Literal["eventUnlinked"]
+    channel: str
+    seq: int
+    ts: int
+    eventId: int
+    fixtureId: int
+    reason: Literal["unlinked", "moved"]
 
 
 # One of the two sides in a fixture.
@@ -5158,6 +5182,10 @@ PremiumMarketStatus: TypeAlias = Literal["open", "suspended", "closed"]
 
 # Phase of an event.
 PremiumEventPhase: TypeAlias = Literal["prematch", "inplay", "ended", "removed"]
+
+
+# How much of an event's market list we hold before it starts. It does not describe how current the prices are.
+PremiumCoverage: TypeAlias = Literal["main", "full"]
 
 
 # Whether a market belongs to the pre-match or the in-play offer.
@@ -7921,7 +7949,7 @@ class PremiumCompetitionsResponse(_PremiumCompetitionsResponseRequired, total=Fa
 
 
 class PremiumCompetitionsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/competitions: limit, count, nextCursor (null on the final page)."""
+    """meta of GET /v2/premium-odds/competitions: limit, count, nextCursor (null on the final page; pages run in id order)."""
     limit: int
     count: int
     nextCursor: str | None
@@ -7952,7 +7980,7 @@ class PremiumEventsResponse(_PremiumEventsResponseRequired, total=False):
 
 
 class PremiumEventsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events: limit, count, nextCursor (null on the final page), historyFrom."""
+    """meta of GET /v2/premium-odds/events: limit, count, nextCursor (null on the final page; pages follow id order), historyFrom (present only if rows before your plan's window were left out, giving the first readable day; `count` may then be under `limit` while further pages remain)."""
     limit: int
     count: int
     nextCursor: str | None
@@ -8027,7 +8055,7 @@ class PremiumEventHistoryResponse(_PremiumEventHistoryResponseRequired, total=Fa
 
 
 class PremiumEventHistoryMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/{id}/history: limit, count, nextCursor (null on the final page)."""
+    """meta of GET /v2/premium-odds/events/{id}/history: limit, count, nextCursor (null on the final page; pages run in id order), archivedBefore."""
     limit: int
     count: int
     nextCursor: str | None
@@ -8086,7 +8114,7 @@ class PremiumResultsResponse(_PremiumResultsResponseRequired, total=False):
 
 
 class PremiumResultsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/results: limit, count, nextCursor (null on the final page)."""
+    """meta of GET /v2/premium-odds/results: limit, count, nextCursor (null on the final page; pages run in id order)."""
     limit: int
     count: int
     nextCursor: str | None
@@ -8103,7 +8131,7 @@ class PremiumOutrightsResponse(_PremiumOutrightsResponseRequired, total=False):
 
 
 class PremiumOutrightsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/outrights: limit, count, nextCursor (null on the final page), historyFrom."""
+    """meta of GET /v2/premium-odds/outrights: limit, count, nextCursor (null on the final page; pages run in id order), historyFrom."""
     limit: int
     count: int
     nextCursor: str | None
@@ -8207,7 +8235,7 @@ class PremiumRaceResultsResponse(_PremiumRaceResultsResponseRequired, total=Fals
 
 
 class PremiumRaceResultsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/results: limit, count, nextCursor (null on the final page)."""
+    """meta of GET /v2/premium-odds/racing/results: limit, count, nextCursor (null on the final page; pages run in id order)."""
     limit: int
     count: int
     nextCursor: str | None
@@ -8224,7 +8252,7 @@ class PremiumAntepostResponse(_PremiumAntepostResponseRequired, total=False):
 
 
 class PremiumAntepostMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/antepost: limit, count, nextCursor (null on the final page), historyFrom."""
+    """meta of GET /v2/premium-odds/racing/antepost: limit, count, nextCursor (null on the final page; pages run in id order), historyFrom."""
     limit: int
     count: int
     nextCursor: str | None

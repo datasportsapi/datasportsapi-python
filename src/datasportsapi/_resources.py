@@ -1575,7 +1575,7 @@ class OddsResource(_Resource):
 
 
 class PremiumResource(_Resource):
-    """Premium odds. A second, deeper odds product beside the Standard odds: a much wider market list for every event (player, period and alternative-line markets among them), a record of each price move, and live prices pushed while a match is on. Ids are our own, and an event carries `fixtureId` when one of our fixtures' odds references name it. It is included on Business and Enterprise during the introductory period; any other key, and every widget key, MCP key and the AI chat, receives 403 entitlement_required. Live in-play markets are served now (/v2/premium-odds/sports lists the sports); pre-match markets, outrights and racing are being added. Live changes arrive on the premiumOdds:live, premiumOdds:live:{sport} and premiumOdds:event:{id} WebSocket channels. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
+    """Premium odds. A second, deeper odds product beside the Standard odds: a much wider market list for every event (player, period and alternative-line markets among them), a record of each price move, and live prices pushed while a match is on. Ids are our own, and an event carries `fixtureId` when one of our fixtures' odds references name it. It is included on Business and Enterprise during the introductory period; any other key, and every widget key, MCP key and the AI chat, receives 403 entitlement_required. In play, the sports that /v2/premium-odds/sports lists are served live, covering each market type that has cleared our quality review (further types follow as they clear it). For the same sports, REST also serves the time before kick-off: an event first appears with its principal markets and gets its full list roughly 48 hours ahead (its `coverage` shows which), and pre-match prices are not streamed. Outright and racing endpoints respond too, though what they list is thin or empty until collection grows. If a 503 premium_unavailable arrives with Retry-After, premium odds are momentarily down at our end; wait that many seconds and try again. Premium ids (for sports, competitions, events, markets, selections, market types, outrights and races) are issued by us in their own numbering, unrelated to /v2/fixtures ids; an event's `fixtureId` is one of our fixtures, set from exact odds references, or for boxing and MMA from both fighters' names (see the 2026-12-21 changelog entry). Live changes arrive on the premiumOdds:live, premiumOdds:live:{sport} and premiumOdds:event:{id} WebSocket channels. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
     """
 
     def sports(self) -> t.PremiumSportsResponse:
@@ -1602,13 +1602,13 @@ class PremiumResource(_Resource):
         """
         return self._client._request("GET", f"/v2/premium-odds/competitions/{_p(id)}", None, None)
 
-    def events(self, *, sport: str | None = None, competition: int | None = None, fixture: int | None = None, phase: Literal["prematch", "inplay", "ended"] | None = None, from_: str | None = None, to: str | None = None, updated_since: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventsResponse:
+    def events(self, *, sport: str | None = None, competition: int | None = None, fixture: int | None = None, phase: Literal["prematch", "inplay", "ended"] | None = None, from_: str | None = None, to: str | None = None, updated_since: str | None = None, q: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventsResponse:
         """Premium events.
 
         Plans: business, enterprise.
         Docs: https://datasportsapi.com/docs/premium/events/
         """
-        return self._client._request("GET", "/v2/premium-odds/events", {"sport": sport, "competition": competition, "fixture": fixture, "phase": phase, "from": from_, "to": to, "updatedSince": updated_since, "cursor": cursor, "limit": limit}, None)
+        return self._client._request("GET", "/v2/premium-odds/events", {"sport": sport, "competition": competition, "fixture": fixture, "phase": phase, "from": from_, "to": to, "updatedSince": updated_since, "q": q, "cursor": cursor, "limit": limit}, None)
 
     def live_events(self, *, sport: str | None = None) -> t.PremiumLiveEventsResponse:
         """Live premium events.
@@ -1756,7 +1756,7 @@ class PremiumResource(_Resource):
 
 
 class TrackingResource(_Resource):
-    """Tracking. Enterprise only. These endpoints are the REST side of the tracking data, and the tracking:{id} WebSocket channel sends the same data as live frames. Two rules hold for all of it. Positions follow the coordinate frame named in TrackingSummary.coordinates, and that frame differs by sport. Darts has no coordinates at all; each dart is placed by the bed it landed in. Tennis uses millimetres, with the centre of the net as the origin. Football, basketball and ice hockey use a 0–100 grid on which the home side attacks towards x = 100 for the whole match. Baseball has none either: its entries say where the runners stand, not where anyone is. A player named in tracking data is a name from the match squad, without an id. What a match holds depends on its sport. Football: a ball track and events during play (the flow of play, meaning attack, dangerous attack, ball safe and change of possession, and within seconds also goals, shots, cards, substitutions and set pieces), followed after the match by the events with positions and passes. Tennis: the positions of the ball and the players as the match is played, with every serve and point. Basketball and ice hockey: a match timeline with the location of each shot, live since 2026-11-13; basketball has post-match events as well. Darts: a live timeline in which each dart and each visit is an entry (since 2026-11-13). Football and tennis gained a live timeline on 2026-11-23, about 1–2 seconds behind play. Since 2026-11-24 table tennis and American football have live timelines too: every point in table tennis, which has no coordinates, and every play in American football, placed on a single axis of yards from the home goal line (field). Baseball joined on 2026-11-27 with a pitch-by-pitch timeline. Live positions of the players are not part of the API: only the live match tracker widget draws them. Two more live feeds followed: ice hockey’s scout puck spots (/tracking/spots, since 2026-12-11) and table tennis rally events with both players’ positions (/tracking/rally, since 2026-12-12); basketball’s ball track is made of the scout’s ball spots. Tracking has been available since 2026-11-12, for matches from 2026-11-07 on.
+    """Tracking. Enterprise only. These endpoints are the REST side of the tracking data, and the tracking:{id} WebSocket channel sends the same data as live frames. Two rules hold for all of it. Positions follow the coordinate frame named in TrackingSummary.coordinates, and that frame differs by sport. Darts has no coordinates at all; each dart is placed by the bed it landed in. Tennis uses millimetres, with the centre of the net as the origin. Football, basketball and ice hockey use a 0–100 grid on which the home side attacks towards x = 100 for the whole match. Baseball has none either: its entries say where the runners stand, not where anyone is. A player named in tracking data is a name from the match squad, without an id. What a match holds depends on its sport. Football: a ball track and events during play (the flow of play, meaning attack, dangerous attack, ball safe and change of possession, and within seconds also goals, shots, cards, substitutions and set pieces), followed after the match by the events with positions and passes. Tennis: the positions of the ball and the players as the match is played, with every serve and point. Basketball and ice hockey: a match timeline with the location of each shot, live since 2026-11-13; basketball has post-match events as well. Darts: a live timeline in which each dart and each visit is an entry (since 2026-11-13). Football and tennis gained a live timeline on 2026-11-23, about 2 seconds behind play (4 at most). Since 2026-11-24 table tennis and American football have live timelines too: every point in table tennis, which has no coordinates, and every play in American football, placed on a single axis of yards from the home goal line (field). Baseball joined on 2026-11-27 with a pitch-by-pitch timeline. Live positions of the players are not part of the API: only the live match tracker widget draws them. Two more live feeds followed: ice hockey’s scout puck spots (/tracking/spots, since 2026-12-11) and table tennis rally events with both players’ positions (/tracking/rally, since 2026-12-12); basketball’s ball track is made of the scout’s ball spots. Tracking has been available since 2026-11-12, for matches from 2026-11-07 on.
     """
 
     def get(self, id: int | str) -> t.TrackingGetResponse:
@@ -1809,13 +1809,13 @@ class TrackingResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/fixtures/{_p(id)}/tracking/events", {"type": type, "since": since, "page": page}, False, max_pages)
 
-    def timeline(self, id: int | str) -> t.TrackingTimelineResponse:
+    def timeline(self, id: int | str, *, types: str | None = None) -> t.TrackingTimelineResponse:
         """Match timeline.
 
         Plans: enterprise.
         Docs: https://datasportsapi.com/docs/tracking/timeline/
         """
-        return self._client._request("GET", f"/v2/fixtures/{_p(id)}/tracking/timeline", None, None)
+        return self._client._request("GET", f"/v2/fixtures/{_p(id)}/tracking/timeline", {"types": types}, None)
 
 
 class ExportsResource(_Resource):
@@ -3431,7 +3431,7 @@ class AsyncOddsResource(_Resource):
 
 
 class AsyncPremiumResource(_Resource):
-    """Premium odds. A second, deeper odds product beside the Standard odds: a much wider market list for every event (player, period and alternative-line markets among them), a record of each price move, and live prices pushed while a match is on. Ids are our own, and an event carries `fixtureId` when one of our fixtures' odds references name it. It is included on Business and Enterprise during the introductory period; any other key, and every widget key, MCP key and the AI chat, receives 403 entitlement_required. Live in-play markets are served now (/v2/premium-odds/sports lists the sports); pre-match markets, outrights and racing are being added. Live changes arrive on the premiumOdds:live, premiumOdds:live:{sport} and premiumOdds:event:{id} WebSocket channels. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
+    """Premium odds. A second, deeper odds product beside the Standard odds: a much wider market list for every event (player, period and alternative-line markets among them), a record of each price move, and live prices pushed while a match is on. Ids are our own, and an event carries `fixtureId` when one of our fixtures' odds references name it. It is included on Business and Enterprise during the introductory period; any other key, and every widget key, MCP key and the AI chat, receives 403 entitlement_required. In play, the sports that /v2/premium-odds/sports lists are served live, covering each market type that has cleared our quality review (further types follow as they clear it). For the same sports, REST also serves the time before kick-off: an event first appears with its principal markets and gets its full list roughly 48 hours ahead (its `coverage` shows which), and pre-match prices are not streamed. Outright and racing endpoints respond too, though what they list is thin or empty until collection grows. If a 503 premium_unavailable arrives with Retry-After, premium odds are momentarily down at our end; wait that many seconds and try again. Premium ids (for sports, competitions, events, markets, selections, market types, outrights and races) are issued by us in their own numbering, unrelated to /v2/fixtures ids; an event's `fixtureId` is one of our fixtures, set from exact odds references, or for boxing and MMA from both fighters' names (see the 2026-12-21 changelog entry). Live changes arrive on the premiumOdds:live, premiumOdds:live:{sport} and premiumOdds:event:{id} WebSocket channels. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
 
     The asyncio twin: every method is awaited.
     """
@@ -3460,13 +3460,13 @@ class AsyncPremiumResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/premium-odds/competitions/{_p(id)}", None, None)
 
-    async def events(self, *, sport: str | None = None, competition: int | None = None, fixture: int | None = None, phase: Literal["prematch", "inplay", "ended"] | None = None, from_: str | None = None, to: str | None = None, updated_since: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventsResponse:
+    async def events(self, *, sport: str | None = None, competition: int | None = None, fixture: int | None = None, phase: Literal["prematch", "inplay", "ended"] | None = None, from_: str | None = None, to: str | None = None, updated_since: str | None = None, q: str | None = None, cursor: str | None = None, limit: int | None = None) -> t.PremiumEventsResponse:
         """Premium events.
 
         Plans: business, enterprise.
         Docs: https://datasportsapi.com/docs/premium/events/
         """
-        return await self._client._request("GET", "/v2/premium-odds/events", {"sport": sport, "competition": competition, "fixture": fixture, "phase": phase, "from": from_, "to": to, "updatedSince": updated_since, "cursor": cursor, "limit": limit}, None)
+        return await self._client._request("GET", "/v2/premium-odds/events", {"sport": sport, "competition": competition, "fixture": fixture, "phase": phase, "from": from_, "to": to, "updatedSince": updated_since, "q": q, "cursor": cursor, "limit": limit}, None)
 
     async def live_events(self, *, sport: str | None = None) -> t.PremiumLiveEventsResponse:
         """Live premium events.
@@ -3614,7 +3614,7 @@ class AsyncPremiumResource(_Resource):
 
 
 class AsyncTrackingResource(_Resource):
-    """Tracking. Enterprise only. These endpoints are the REST side of the tracking data, and the tracking:{id} WebSocket channel sends the same data as live frames. Two rules hold for all of it. Positions follow the coordinate frame named in TrackingSummary.coordinates, and that frame differs by sport. Darts has no coordinates at all; each dart is placed by the bed it landed in. Tennis uses millimetres, with the centre of the net as the origin. Football, basketball and ice hockey use a 0–100 grid on which the home side attacks towards x = 100 for the whole match. Baseball has none either: its entries say where the runners stand, not where anyone is. A player named in tracking data is a name from the match squad, without an id. What a match holds depends on its sport. Football: a ball track and events during play (the flow of play, meaning attack, dangerous attack, ball safe and change of possession, and within seconds also goals, shots, cards, substitutions and set pieces), followed after the match by the events with positions and passes. Tennis: the positions of the ball and the players as the match is played, with every serve and point. Basketball and ice hockey: a match timeline with the location of each shot, live since 2026-11-13; basketball has post-match events as well. Darts: a live timeline in which each dart and each visit is an entry (since 2026-11-13). Football and tennis gained a live timeline on 2026-11-23, about 1–2 seconds behind play. Since 2026-11-24 table tennis and American football have live timelines too: every point in table tennis, which has no coordinates, and every play in American football, placed on a single axis of yards from the home goal line (field). Baseball joined on 2026-11-27 with a pitch-by-pitch timeline. Live positions of the players are not part of the API: only the live match tracker widget draws them. Two more live feeds followed: ice hockey’s scout puck spots (/tracking/spots, since 2026-12-11) and table tennis rally events with both players’ positions (/tracking/rally, since 2026-12-12); basketball’s ball track is made of the scout’s ball spots. Tracking has been available since 2026-11-12, for matches from 2026-11-07 on.
+    """Tracking. Enterprise only. These endpoints are the REST side of the tracking data, and the tracking:{id} WebSocket channel sends the same data as live frames. Two rules hold for all of it. Positions follow the coordinate frame named in TrackingSummary.coordinates, and that frame differs by sport. Darts has no coordinates at all; each dart is placed by the bed it landed in. Tennis uses millimetres, with the centre of the net as the origin. Football, basketball and ice hockey use a 0–100 grid on which the home side attacks towards x = 100 for the whole match. Baseball has none either: its entries say where the runners stand, not where anyone is. A player named in tracking data is a name from the match squad, without an id. What a match holds depends on its sport. Football: a ball track and events during play (the flow of play, meaning attack, dangerous attack, ball safe and change of possession, and within seconds also goals, shots, cards, substitutions and set pieces), followed after the match by the events with positions and passes. Tennis: the positions of the ball and the players as the match is played, with every serve and point. Basketball and ice hockey: a match timeline with the location of each shot, live since 2026-11-13; basketball has post-match events as well. Darts: a live timeline in which each dart and each visit is an entry (since 2026-11-13). Football and tennis gained a live timeline on 2026-11-23, about 2 seconds behind play (4 at most). Since 2026-11-24 table tennis and American football have live timelines too: every point in table tennis, which has no coordinates, and every play in American football, placed on a single axis of yards from the home goal line (field). Baseball joined on 2026-11-27 with a pitch-by-pitch timeline. Live positions of the players are not part of the API: only the live match tracker widget draws them. Two more live feeds followed: ice hockey’s scout puck spots (/tracking/spots, since 2026-12-11) and table tennis rally events with both players’ positions (/tracking/rally, since 2026-12-12); basketball’s ball track is made of the scout’s ball spots. Tracking has been available since 2026-11-12, for matches from 2026-11-07 on.
 
     The asyncio twin: every method is awaited.
     """
@@ -3669,13 +3669,13 @@ class AsyncTrackingResource(_Resource):
         """
         return self._client._pages("GET", f"/v2/fixtures/{_p(id)}/tracking/events", {"type": type, "since": since, "page": page}, False, max_pages)
 
-    async def timeline(self, id: int | str) -> t.TrackingTimelineResponse:
+    async def timeline(self, id: int | str, *, types: str | None = None) -> t.TrackingTimelineResponse:
         """Match timeline.
 
         Plans: enterprise.
         Docs: https://datasportsapi.com/docs/tracking/timeline/
         """
-        return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/tracking/timeline", None, None)
+        return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/tracking/timeline", {"types": types}, None)
 
 
 class AsyncExportsResource(_Resource):
