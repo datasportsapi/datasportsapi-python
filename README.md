@@ -1,7 +1,11 @@
 # datasportsapi
 
+[![PyPI](https://img.shields.io/pypi/v/datasportsapi)](https://pypi.org/project/datasportsapi/) [![Python](https://img.shields.io/pypi/pyversions/datasportsapi)](https://pypi.org/project/datasportsapi/) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/datasportsapi/datasportsapi-python/blob/main/LICENSE) [![Sports API](https://img.shields.io/badge/sports%20API-26%20sports-d4ff3a)](https://datasportsapi.com/?ref=github)
+
 The official Python client for [DataSportsAPI](https://datasportsapi.com): live scores,
 fixtures, lineups, statistics, standings and more for 26 sports.
+
+Runnable examples for every language: [datasportsapi/sports-api](https://github.com/datasportsapi/sports-api).
 
 Every endpoint is a method, on a blocking client and on an asyncio client with the same
 surface. Answers are plain dicts described by TypedDicts, so your editor knows the fields.
