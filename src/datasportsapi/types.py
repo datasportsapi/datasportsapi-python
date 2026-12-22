@@ -1634,7 +1634,7 @@ class SearchResult(TypedDict):
 
 
 class SearchFixture(TypedDict):
-    """The match summary carried by a `fixture` search result (since 2026-11-04). For status, score and everything else, call /v2/fixtures/{id}."""
+    """The match summary carried by a `fixture` search result (since 2026-11-04). For a running score, the periods and everything else, call /v2/fixtures/{id}."""
     home: TeamRef | None
     away: TeamRef | None
     homePlaceholder: str | None
@@ -1642,6 +1642,8 @@ class SearchFixture(TypedDict):
     league: LeagueRef | None
     startTime: str | None
     status: StatusType | None
+    homeScore: float | None
+    awayScore: float | None
 
 
 class TopPlayersCategory(TypedDict):
@@ -2369,6 +2371,7 @@ class AgencyPlayer(TypedDict):
     position: Position | None
     team: TeamRef | None
     marketValue: Money | None
+    marketValueChange: MoneyChange | None
 
 
 class AgencyFeaturedPlayer(TypedDict):
@@ -2671,7 +2674,7 @@ class CareerRecord(TypedDict):
 
 
 class PlayerCareerSeason(TypedDict):
-    """One row of a player’s career table: their statistics for a single competition, season and type."""
+    """One row of a player’s career table: their statistics for a single competition, season and type. Playing for two clubs in a season gives a row for each, and baseball lists a season total on top (the row whose team is null)."""
     league: LeagueRef
     season: Season
     team: TeamRef | None
@@ -3791,6 +3794,7 @@ class PremiumEvent(_PremiumEventRequired, total=False):
     """A premium odds event, meaning a match before or during play. Ids are ours; `fixtureId` leads to the matching fixture."""
     sidesSwapped: bool
     mergedIds: list[int]
+    replacedBy: int
     refs: PremiumEventRefs
     stale: bool
     staleSince: str | None
@@ -3824,6 +3828,7 @@ class PremiumLiveEvent(_PremiumLiveEventRequired, total=False):
     """An event in play together with its headline markets (GET /v2/premium-odds/events/live, and the premiumOdds:live snapshot)."""
     sidesSwapped: bool
     mergedIds: list[int]
+    replacedBy: int
     refs: PremiumLiveEventRefs
     stale: bool
     staleSince: str | None
@@ -4524,7 +4529,7 @@ class WsPremiumOddsSnapshot(TypedDict):
 
 
 class WsPremiumPrice(TypedDict):
-    """Sent on premiumOdds:event:{id}, and on premiumOdds:live and premiumOdds:live:{sport} for headline markets of an event in play. Prices, lines or states of some selections of a market moved. Write those fields onto the selections you hold; a selection whose line moved keeps its id."""
+    """Sent on premiumOdds:event:{id}, and on premiumOdds:live and premiumOdds:live:{sport} for headline markets of an event in play. Prices, lines or states of some selections of a market moved. Write those fields onto the selections you hold; a selection whose line moved keeps its id. If a line moves, the new line and the new price may come in two frames, about a second apart at most."""
     type: Literal["price"]
     channel: str
     seq: int
@@ -4601,6 +4606,7 @@ class WsPremiumEventState(_WsPremiumEventStateRequired, total=False):
     fixtureId: int | None
     sidesSwapped: bool
     coverage: PremiumCoverage | None
+    replacedBy: int | None
 
 
 class WsPremiumEventAdded(TypedDict):
@@ -4612,14 +4618,18 @@ class WsPremiumEventAdded(TypedDict):
     event: PremiumLiveEvent
 
 
-class WsPremiumEventRemoved(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event left play, either by ending or because the source no longer lists it. On the live channels take it off your list; premiumOdds:event:{id} stays open, and an `eventState` carrying the new `phase` normally comes next."""
+class _WsPremiumEventRemovedRequired(TypedDict):
     type: Literal["eventRemoved"]
     channel: str
     seq: int
     ts: int
     eventId: int
     reason: Literal["ended", "removed"]
+
+
+class WsPremiumEventRemoved(_WsPremiumEventRemovedRequired, total=False):
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event left play, either by ending or because the source no longer lists it. On the live channels take it off your list; premiumOdds:event:{id} stays open, and an `eventState` carrying the new `phase` normally comes next. One form carries `replacedBy` (since 2026-12-22, any sport): the match of a pre-match event is listed twice, so shortly after the start this frame goes out a single time and the event’s markets are closed through `marketStatus`; carry on with `premiumOdds:event:{replacedBy}`. A live channel never had such an event, which leaves nothing to take off there."""
+    replacedBy: int
 
 
 class WsPremiumEventStale(TypedDict):
@@ -4634,7 +4644,7 @@ class WsPremiumEventStale(TypedDict):
 
 
 class WsPremiumEventUnlinked(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-21). The event is no longer one of fixture `fixtureId`'s: a client that files premium odds under our fixtures should remove the event with its markets and prices from that fixture, since they never belonged to that bout. An `eventState` with the new `fixtureId` (null if none) follows immediately. The event stays what it was: channel, markets and the REST read of the event keep working."""
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-21). The event is no longer one of fixture `fixtureId`'s: a client that files premium odds under our fixtures should remove the event with its markets and prices from that fixture, since they never belonged to it. Any sport can send it. An `eventState` with the new `fixtureId` (null if none) follows immediately. The event stays what it was: channel, markets and the REST read of the event keep working."""
     type: Literal["eventUnlinked"]
     channel: str
     seq: int
@@ -4952,7 +4962,7 @@ TeamOfTheWeekPeriodKind: TypeAlias = Literal["round", "week", "month", "season",
 PlayerCharacteristic: TypeAlias = Literal["anchorPlay", "penaltyTaking", "directFreeKicks", "longShots", "finishing", "passing", "playmaking", "tackling", "ballInterception", "consistency", "crossing", "longBalls", "ballControl", "groundDuels", "aerialDuels", "errorProneness", "discipline", "penaltySaving", "reflexes", "runsOut", "highClaims", "ballHandling", "longShotsSaving", "positioning", "highPressing", "other"]
 
 
-# The set of matches season statistics are based on. If you omit `type`, the endpoints fall back to the first type listed for the season (`overall`, otherwise `regularSeason`).
+# The set of matches season statistics are based on. If you omit `type`, the endpoints fall back to the first type listed for the season (`overall`, otherwise `regularSeason`, and `playoffs` if the season has neither).
 SeasonStatsType: TypeAlias = Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"]
 
 
