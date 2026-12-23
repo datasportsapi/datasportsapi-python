@@ -159,7 +159,7 @@ class ScoreSide(TypedDict):
 
 
 class ScoutScore(TypedDict):
-    """Enterprise only. The earliest score of a match in play, read from the live scout feed. Each change shows up as soon as either the scout or the ordinary score reports it, and once the ordinary score has caught up the two match. If the scout withdraws a change, or the ordinary score still lacks it after 30 seconds, we send it again with the ordinary score's value. Numbers come from scout rows exactly as given, never derived; whatever a row omits repeats the latest complete row of that game, or is null. In tennis, right after a game ends the games and the point may be null until the scout publishes the next game; the games stay null through a match tie-break (the 10-point shootout that stands in for a deciding set), and at a set end the new set can arrive a little late. Sets, server and `at` are unaffected. Available since 2026-12-16, for tennis. American football (also since 2026-12-16) carries each side's `current` only: the score of the newest scoring row in the play by play, at the moment that row arrives, while the ordinary score adopts it about 25 seconds later once the play has stood. If the source takes a scoring play back (an overturn on video review, or a withdrawal; 4 of 867 live scoring rows in our measurement) the value is corrected to the ordinary score, and likewise a value the ordinary score has not reached within 35 seconds; opening a review alone changes nothing."""
+    """Business and Enterprise only. The earliest score of a match in play, read from the live scout feed. Each change shows up as soon as either the scout or the ordinary score reports it, and once the ordinary score has caught up the two match. If the scout withdraws a change, or the ordinary score still lacks it after 30 seconds, we send it again with the ordinary score's value. Numbers come from scout rows exactly as given, never derived; whatever a row omits repeats the latest complete row of that game, or is null. In tennis, right after a game ends the games and the point may be null until the scout publishes the next game; the games stay null through a match tie-break (the 10-point shootout that stands in for a deciding set), and at a set end the new set can arrive a little late. Sets, server and `at` are unaffected. Available since 2026-12-16, for tennis. American football (also since 2026-12-16) carries each side's `current` only: the score of the newest scoring row in the play by play, at the moment that row arrives, while the ordinary score adopts it about 25 seconds later once the play has stood. If the source takes a scoring play back (an overturn on video review, or a withdrawal; 4 of 867 live scoring rows in our measurement) the value is corrected to the ordinary score, and likewise a value the ordinary score has not reached within 35 seconds; opening a review alone changes nothing."""
     home: ScoutScoreSide
     away: ScoutScoreSide
     period: PeriodKey | None
@@ -3770,6 +3770,13 @@ class PremiumMarketType(TypedDict):
     id: int
     sport: PremiumSportRef
     name: str
+    counterparts: PremiumTypeCounterparts | None
+
+
+class PremiumTypeCounterparts(TypedDict):
+    """Market types of the other phase that hold the same bet and are settled alike. No type id occurs in both phases. Available since 2026-12-22."""
+    match: Literal["line", "name"]
+    typeIds: list[int]
 
 
 class _PremiumEventRequired(TypedDict):
@@ -4220,7 +4227,7 @@ class WsFixture(TypedDict):
 
 
 class WsRemoved(TypedDict):
-    """The source deleted this fixture (a duplicate created in error, an event it retracted). Remove it from your state; a request to /v2/fixtures/{id} now fails with 404 and a message saying the source removed it. Channels: fixture:{id} always, and the list channels (livescores, sport:{slug}, league:{id}, team:{id}) that hold the fixture. The deletion is mirrored by the `fixture.removed` webhook, a `removed` entry on /v2/livescores/wire and a row in `meta.removed` of /v2/fixtures/changed. If the source reinstates the event later, a `restored` frame tells you (since 2026-12-16) and the fixture then returns the ordinary way: as a `fixture` frame on the list channels, or as a delta carrying its full status on fixture:{id}. Available since 2026-12-14."""
+    """The source deleted this fixture (a duplicate created in error, an event it retracted). Remove it from your state; a request to /v2/fixtures/{id}, or to any endpoint under it, now fails with 404 and a message saying the source removed it. Channels: fixture:{id} always, and the list channels (livescores, sport:{slug}, league:{id}, team:{id}) that hold the fixture. The deletion is mirrored by the `fixture.removed` webhook, a `removed` entry on /v2/livescores/wire and a row in `meta.removed` of /v2/fixtures/changed. If the source reinstates the event later, a `restored` frame tells you (since 2026-12-16) and the fixture then returns the ordinary way: as a `fixture` frame on the list channels, or as a delta carrying its full status on fixture:{id}. Available since 2026-12-14."""
     type: Literal["removed"]
     channel: str
     seq: int
@@ -4459,7 +4466,7 @@ class WsRallyEvent(TypedDict):
 
 
 class WsScoutSnapshot(TypedDict):
-    """On `scoutScores` and `scoutScore:{fixtureId}` (Enterprise, since 2026-12-16). Sent when you subscribe and on a resync, instead of the `snapshot` frame these channels never use. It trails a `subscribed` frame (replayed 0) and shares that frame's seq without carrying one itself; the next scoutScore frame is that seq + 1. Overwrite whatever you stored for the channel."""
+    """On `scoutScores` and `scoutScore:{fixtureId}` (Enterprise since 2026-12-16, Business since 2026-12-22). Sent when you subscribe and on a resync, instead of the `snapshot` frame these channels never use. It trails a `subscribed` frame (replayed 0) and shares that frame's seq without carrying one itself; the next scoutScore frame is that seq + 1. Overwrite whatever you stored for the channel."""
     type: Literal["scoutSnapshot"]
     channel: str
     ts: int
@@ -4467,7 +4474,7 @@ class WsScoutSnapshot(TypedDict):
 
 
 class WsScoutScore(TypedDict):
-    """On `scoutScores` and `scoutScore:{fixtureId}` (Enterprise, since 2026-12-16): a fixture's scout score moved. It is the earliest score from the live scout feed, is now and then revised (about 3 points in 1,000) and never takes over from the ordinary score fields. Overwrite the entry you keep for that fixture. Only these two channels carry it; the frames and seq of all other channels are untouched."""
+    """On `scoutScores` and `scoutScore:{fixtureId}` (Enterprise since 2026-12-16, Business since 2026-12-22): a fixture's scout score moved. It is the earliest score from the live scout feed, is now and then revised (about 3 points in 1,000) and never takes over from the ordinary score fields. Overwrite the entry you keep for that fixture. Only these two channels carry it; the frames and seq of all other channels are untouched."""
     type: Literal["scoutScore"]
     channel: str
     seq: int
@@ -4633,7 +4640,7 @@ class WsPremiumEventRemoved(_WsPremiumEventRemovedRequired, total=False):
 
 
 class WsPremiumEventStale(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-19). In play, the event's feed went silent (`stale: true`) or resumed (`stale: false`), one frame per change; an event can turn stale repeatedly. Before the start (since 2026-12-20, premiumOdds:event:{id} only) it says that the event's prices are overdue for a refresh (`stale: true`) or have been refreshed (`stale: false`); if a stale pre-match event enters play, it receives `stale: false`, unless it is also stale once in play. Store `stale` and `staleSince` on the event. Should an event leave play while stale, no closing `stale: false` follows; `eventRemoved` ends it. A market's own `stale` never travels in this frame; read it over REST. Prices remain as the source last showed them and we suspend no market on this account."""
+    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport} (since 2026-12-19). In play, the event's feed went silent (`stale: true`) or resumed (`stale: false`), one frame per change, also when only this event falls silent while its match goes on (since 2026-12-23); an event can turn stale repeatedly. Before the start (since 2026-12-20, premiumOdds:event:{id} only) it says that the event's prices are overdue for a refresh (`stale: true`) or have been refreshed (`stale: false`); if a stale pre-match event enters play, it receives `stale: false`, unless it is also stale once in play. Store `stale` and `staleSince` on the event. Should an event leave play while stale, no closing `stale: false` follows; `eventRemoved` ends it. A market's own `stale` never travels in this frame; read it over REST. Prices remain as the source last showed them and we suspend no market on this account."""
     type: Literal["eventStale"]
     channel: str
     seq: int
