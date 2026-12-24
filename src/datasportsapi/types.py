@@ -1590,6 +1590,7 @@ class CupRound(TypedDict):
 class CupBlock(TypedDict):
     """A single tie in a knockout round — one match, a two-legged tie or a series."""
     order: int
+    label: Literal["Final", "3rd place"] | None
     home: CupParticipant | None
     away: CupParticipant | None
     finished: bool
@@ -2992,7 +2993,7 @@ class LeagueOddsChoice(_LeagueOddsChoiceRequired, total=False):
 
 
 class SeasonChampions(TypedDict):
-    """Who won a league season, who lost the final and who was named finals MVP (NBA, NFL, …). Available since 2026-11-20."""
+    """Who won a league season, who lost the final and who was named finals MVP (the NBA). Available since 2026-11-20."""
     champion: ChampionEntry | None
     runnerUp: ChampionEntry | None
     finalsMvp: PlayerRef | None
@@ -3000,8 +3001,9 @@ class SeasonChampions(TypedDict):
 
 
 class ChampionEntry(TypedDict):
-    """A finalist of a league season, with how many titles it holds."""
+    """A finalist of a league season, or a conference champion, with the games it won in the finals series."""
     team: TeamRef | None
+    seriesWins: int | None
     titles: int | None
 
 
@@ -3955,6 +3957,8 @@ class PremiumPricePoint(TypedDict):
     """One recorded price change; the series is unsampled and in order."""
     at: str
     marketId: int
+    marketName: str | None
+    goalNumber: str | None
     selectionId: int
     price: PremiumPrice
     line: str | None
@@ -4280,7 +4284,7 @@ class WsStatistics(TypedDict):
 
 
 class WsLineups(TypedDict):
-    """On fixture:{id} channels for fixtures in play: the lineups have changed. The frame carries the whole object that GET /v2/fixtures/{id}/lineups returns, including each player’s statistics. While someone is subscribed the server checks every 10 s (every 30 s before 2026-11-18) and stops once the lineups are confirmed and have not changed for 10 minutes. Since 2026-12-06, a frame that would only bring new player statistics, rating or ratingVersions waits until a minute has passed since the fixture's previous lineups frame and then carries the latest copy. A change to the line-up itself (a substitution, a position, basketball's inPlay, confirmation) is not held back. Substitutions are delivered as events instead."""
+    """On fixture:{id} channels: the lineups have changed. The frame carries the whole object that GET /v2/fixtures/{id}/lineups returns, including each player’s statistics. Ahead of the match it follows the source’s announcement; football’s confirmed lineups are then checked once a minute, starting 10 minutes before kick-off and stopping when play begins (or 30 minutes after the planned start), and a frame goes out only for a change to the lineup itself (since 2026-12-24). During the match, as long as the channel has a subscriber, the server reads every 10 s and sends what changed. Since 2026-12-06, a frame that would only bring new player statistics, rating or ratingVersions waits until a minute has passed since the fixture's previous lineups frame and then carries the latest copy. A change to the line-up itself (a substitution, a position, basketball's inPlay, confirmation) is not held back. Substitutions reach you as events too."""
     type: Literal["lineups"]
     channel: str
     seq: int
@@ -4394,7 +4398,7 @@ class WsRaceResults(TypedDict):
 
 
 class WsOdds(TypedDict):
-    """On odds:{fixtureId}: prices have moved (available since 2026-11-04). Price changes, both in-play and pre-match, come from the source’s live odds feed and reach you within roughly a second. Suspensions, newly added markets and settlement flags rely on a REST re-read, every 30 s during the match for every fixture in play and every 2 minutes beforehand (a goal, or in football also a red card, VAR check or penalty, causes an immediate read and a second one about 10 s on; before kick-off, fixtures ranked past the first 50 followed are re-read every 10 minutes and past rank 200 every 30, with price moves still within about a second at any rank; past the 1,000th, no odds frames until a slot frees, so read REST meanwhile). Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
+    """On odds:{fixtureId}: prices have moved (available since 2026-11-04). The main market, which is the result in football and the winner in tennis and volleyball, follows the source’s live odds feed within roughly a second. Everything else (the other markets, suspensions, newly added markets, settlement flags) is read again over REST: every 30 s during the match and every 2 minutes ahead of it, or every 10 or 30 minutes ahead of it while many fixtures are being followed. A short suspension can fall between two reads; Premium odds carry suspensions live. Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
     type: Literal["odds"]
     channel: str
     seq: int
@@ -4942,7 +4946,7 @@ AgencyTransferTag: TypeAlias = Literal["fee", "freeTransfer", "loan", "endOfLoan
 
 
 # What the source spotlights beside an agency's featured player.
-AgencyHighlightKind: TypeAlias = Literal["contract", "injury", "teamOfTheWeek", "other"]
+AgencyHighlightKind: TypeAlias = Literal["contract", "injury", "teamOfTheWeek", "playerOfTheMatch", "playerOfTheSeason", "other"]
 
 
 # What kind of contract an agency’s player is on (AgencyContract.kind). Since 2026-11-24.
@@ -5010,7 +5014,7 @@ GoalDistributionScope: TypeAlias = Literal["overall", "home", "away", "other"]
 
 
 # The type of a single on-ball action by a player.
-PlayerActionType: TypeAlias = Literal["pass", "cross", "dribble", "ballCarry", "tackle", "interception", "ballRecovery", "clearance", "block", "other"]
+PlayerActionType: TypeAlias = Literal["pass", "cross", "dribble", "ballCarry", "tackle", "interception", "ballRecovery", "clearance", "block", "touch", "other"]
 
 
 # The event a play-by-play entry describes.
@@ -5062,7 +5066,7 @@ RacingVehicle: TypeAlias = Literal["car", "motorcycle"]
 
 
 # The type of a race session.
-RaceSessionType: TypeAlias = Literal["practice", "qualifying", "sprintQualifying", "sprint", "race", "stage", "other"]
+RaceSessionType: TypeAlias = Literal["practice", "qualifying", "sprintQualifying", "sprint", "race", "stage", "timeTrial", "stageDay", "afterStage", "other"]
 
 
 # A competitor’s status within a classification.
@@ -5122,7 +5126,7 @@ PitchType: TypeAlias = Literal["fourSeamFastball", "sinker", "cutter", "slider",
 
 
 # What a pitch resulted in.
-PitchOutcome: TypeAlias = Literal["ball", "calledStrike", "swingingStrike", "foul", "foulTip", "single", "double", "triple", "homeRun", "hitByPitch", "reachedOnError", "flyOut", "groundOut", "lineOut", "popOut", "sacrificeFly", "sacrificeBunt", "fieldersChoice", "other"]
+PitchOutcome: TypeAlias = Literal["ball", "calledStrike", "swingingStrike", "foul", "foulTip", "single", "double", "triple", "homeRun", "hitByPitch", "reachedOnError", "flyOut", "groundOut", "lineOut", "popOut", "sacrificeFly", "sacrificeBunt", "fieldersChoice", "catcherInterference", "other"]
 
 
 # The platform hosting a highlight.
@@ -5339,7 +5343,7 @@ class FixturesListResponse(_FixturesListResponseRequired, total=False):
 
 
 class FixturesListMeta(TypedDict, total=False):
-    """meta of GET /v2/fixtures: date, page, count, hasNextPage; the league filter adds league (and sport when passed), with page fixed at 0 and hasNextPage false; the category filter adds category (and sport when passed), single page; the country filter adds sport, country, categoryIds (the categories that were queried), complete; sport on its own adds sport, and with no filter at all sport is left out (it read null before 2026-12-16); both add leagueCount (the leagues this page’s fixtures belong to), nextCursor (pass it as cursor for the following page; null once there is none) and complete (false if some league lists were temporarily unavailable — try again shortly); tz adds tz, utcFrom and utcTo. The response header X-Data-Stale: 1 appears when a league list came from its stored copy because refreshing it ran past the request's time budget (nothing is left out and the next read gets the fresh copy)."""
+    """meta of GET /v2/fixtures: date, page, count, hasNextPage; the league filter adds league (and sport when passed), with page fixed at 0 and hasNextPage false; the category filter adds category (and sport when passed), single page; the country filter adds sport, country, categoryIds (the categories that were queried), complete; sport on its own adds sport, and with no filter at all sport is left out (it read null before 2026-12-16); both add leagueCount (the leagues this page’s fixtures belong to), nextCursor (pass it as cursor for the following page; null once there is none) and complete (false if some league lists were temporarily unavailable, or if one came too late and the copy we hold misses a fixture we know about — try again shortly); tz adds tz, utcFrom and utcTo. The response header X-Data-Stale: 1 appears when a league list came from its stored copy because refreshing it ran past the request's time budget (nothing is left out and the next read gets the fresh copy)."""
     date: str
     sport: str | None
     league: int
@@ -8072,7 +8076,7 @@ class PremiumEventHistoryResponse(_PremiumEventHistoryResponseRequired, total=Fa
 
 
 class PremiumEventHistoryMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/{id}/history: limit, count, nextCursor (null on the final page; pages run in id order), archivedBefore."""
+    """meta of GET /v2/premium-odds/events/{id}/history: limit, count, nextCursor (null on the final page; pages run in id order), archivedBefore (ISO time or null: points older than this come from our archive)."""
     limit: int
     count: int
     nextCursor: str | None

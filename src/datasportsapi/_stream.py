@@ -381,6 +381,10 @@ class _StreamIO:
 
     def _check_seq(self, ws: WebSocket, frame: dict) -> None:
         channel, seq, typ = frame.get("channel"), frame.get("seq"), frame.get("type")
+        if typ == "error" and frame.get("code") == "snapshot_failed" and isinstance(channel, str):
+            with self.lock:
+                self.resyncing.discard(channel)  # the next frame asks again
+            return
         if not isinstance(channel, str) or not isinstance(seq, int) or isinstance(seq, bool):
             return
         resync = False

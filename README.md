@@ -46,9 +46,12 @@ for fixture in live["data"]:
     print(fixture["home"]["name"], fixture["homeScore"]["current"], "–",
           fixture["awayScore"]["current"], fixture["away"]["name"])
 
-table = client.leagues.standings(195828, season=200386)["data"]
-lineups = client.fixtures.lineups(211521)["data"]
-export = client.exports.create(league=195828, season=200386, format="csv")
+# Premier League (195828): newest season, its table, line-ups of its latest match
+season = client.leagues.seasons(195828)["data"][0]["id"]
+table = client.leagues.standings(195828, season=season)["data"]
+played = client.leagues.fixtures(195828, season=season, type="recent")["data"]
+lineups = client.fixtures.lineups(played[0]["id"])["data"]
+export = client.exports.create(league=195828, season=season, format="csv")
 ```
 
 The types live in `datasportsapi.types` (`Fixture`, `TeamRef`, `LeaguesStandingsResponse`, …).
@@ -65,7 +68,7 @@ reworded.
 from datasportsapi import DataSportsAPIError, NotFoundError, PermissionDeniedError
 
 try:
-    client.fixtures.momentum(211521)
+    client.fixtures.get(999_999_999)
 except PermissionDeniedError as e:   # 403: e.code == "endpoint_not_in_plan", …
     print(e.upgrade_url)
 except NotFoundError as e:           # 404: not_found, no_data, not_supported
@@ -111,7 +114,7 @@ number or by cursor as the endpoint works, and yields every envelope until the l
 `max_pages` is reached.
 
 ```python
-for page in client.teams.fixtures_pages(42, type="recent", max_pages=3):
+for page in client.teams.fixtures_pages(3758, type="recent", max_pages=3):
     for fixture in page["data"]:
         ...
 ```
@@ -128,8 +131,8 @@ from datasportsapi import AsyncDataSportsAPI
 
 async def main() -> None:
     async with AsyncDataSportsAPI() as client:
-        fixture = await client.fixtures.get(211521)
-        print(fixture["data"]["status"]["description"])
+        live = await client.livescores.list(sport="football")
+        print(len(live["data"]), "in play")
         async for page in client.search.query_pages(q="arsenal", max_pages=2):
             ...
 
@@ -146,7 +149,7 @@ was missed where the plan allows. It also keeps its own copy of every fixture on
 fixture channels with each delta applied; `stream.fixtures(channel)` hands you a copy.
 
 ```python
-with client.stream(["livescores", "fixture:211521"]) as stream:
+with client.stream(["livescores", "sport:tennis"]) as stream:
     for frame in stream:
         if frame["type"] == "delta":
             print(frame["id"], frame["changes"])
