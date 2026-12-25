@@ -46,6 +46,19 @@ class SportsResource(_Resource):
         return self._client._request("GET", "/v2/coverage", None, None)
 
 
+class KeyResource(_Resource):
+    """Key
+    """
+
+    def get(self) -> t.KeyGetResponse:
+        """Your key.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/catalog/key-get/
+        """
+        return self._client._request("GET", "/v2/key", None, None)
+
+
 class LivescoresResource(_Resource):
     """Live scores. Fixtures that are in play right now. If you are building a live feature, the WebSocket is the better fit: it delivers the same objects and then pushes deltas. How each sport's score and clock arrive on the board, and what every plan allows, are laid out on the [live scores API](https://datasportsapi.com/live-scores-api/) page.
     """
@@ -461,7 +474,7 @@ class FixturesResource(_Resource):
 
 
 class TeamsResource(_Resource):
-    """Teams. A team is whoever takes part: a club, a national side, a tennis player, a fighter, a driver or a constructor. Profiles, fixtures, squads, transfers, season numbers, trophies and rankings live here.
+    """Teams. Team is the word for every competitor, so next to clubs and national teams you find tennis players, fighters, drivers and doubles pairs here. You meet the ids in fixtures and standings, or look them up on /v2/search.
     """
 
     def get(self, id: int | str) -> t.TeamsGetResponse:
@@ -702,7 +715,7 @@ class TeamsResource(_Resource):
 
 
 class PlayersResource(_Resource):
-    """Players. The people in a squad: profile, transfer history, the seasons they have numbers for, career tables, match ratings and heatmaps.
+    """Players. The people in team sports, with ids from squads, lineups, leaderboards and /v2/search. Anyone who competes alone, like a tennis player, fighter or driver, belongs to [Teams](https://datasportsapi.com/docs/teams/).
     """
 
     def get(self, id: int | str) -> t.PlayersGetResponse:
@@ -876,7 +889,7 @@ class TransfersResource(_Resource):
 
 
 class LeaguesResource(_Resource):
-    """Leagues. A competition and everything inside one of its seasons: the table, rounds and fixtures, leaderboards, knockout brackets, team of the week and the season awards.
+    """Leagues. Everything around a league, cup or tournament and its seasons: tables, rounds and brackets, fixtures, leaderboards, awards, transfers and injuries.
     """
 
     def shooting_zones(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, per: Literal["player", "game"] | None = None) -> t.LeaguesShootingZonesResponse:
@@ -1562,7 +1575,7 @@ class SearchResource(_Resource):
 
 
 class OddsResource(_Resource):
-    """Standard odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
+    """Standard odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
     """
 
     def list(self, *, sport: Literal["football", "tennis", "basketball", "ice-hockey", "esports", "volleyball", "handball", "baseball", "american-football", "rugby", "cricket", "mma", "table-tennis", "darts", "snooker", "futsal", "badminton", "waterpolo", "cycling", "motorsport", "minifootball", "floorball", "bandy", "padel", "aussie-rules", "beach-volley"], date: str | None = None, tz: str | None = None) -> t.OddsListResponse:
@@ -1575,7 +1588,7 @@ class OddsResource(_Resource):
 
 
 class PremiumResource(_Resource):
-    """Premium odds. A second, deeper odds product beside the Standard odds, on paths of its own (/v2/premium-odds): a longer market list for every event, the record of each price move, and in-play prices the moment they change, over [WebSocket channels of their own](https://datasportsapi.com/docs/premium/websocket/). It is in beta, open on Business and Enterprise at no extra charge; after the beta, Business keeps it with the $299-a-month add-on and Enterprise keeps it in the plan. Any other plan receives 403 entitlement_required, which costs no quota, and there is no access at all through the AI chat, an MCP key or a widget key. Served today are the odds of matches, in play and before them, in the sports that /v2/premium-odds/sports returns; prices ahead of a match are not pushed, so read them over REST. Outrights, results and the races of horses, greyhounds and trotters are not available yet: those endpoints answer, with empty lists and a 404 for any single item. Premium ids are ours but form a numbering of their own, so an event id never works as a /v2/fixtures id. The way from an event to our match is its `fixtureId`: null ahead of the match, filled in for many events, though not for each, once play is under way. Until then, look the event up by name with `q`. A 503 premium_unavailable with Retry-After means a short interruption at our end; try again after that many seconds. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
+    """Premium odds. A second, deeper odds product beside the Standard odds, on paths of its own (/v2/premium-odds): a longer market list for every event, the record of each price move, and in-play prices the moment they change, over [WebSocket channels of their own](https://datasportsapi.com/docs/premium/websocket/). It is in beta, open on Business and Enterprise at no extra charge; after the beta, Business keeps it with the $299-a-month add-on and Enterprise keeps it in the plan. Any other plan receives 403 entitlement_required, which costs no quota, and there is no access at all through the AI chat, an MCP key or a widget key. Served today are the odds of matches, in play and before them, in the sports that /v2/premium-odds/sports returns; prices ahead of a match are not pushed, so read them over REST. Outrights, results and the races of horses, greyhounds and trotters are not available yet: those endpoints answer, with empty lists and a 404 for any single item. Premium ids are ours but form a numbering of their own, so an event id never works as a /v2/fixtures id. The way from an event to our match is its `fixtureId`: filled in for many events once play is under way, and in football often before the match as well; while it is null, look the event up by name with `q`. A 503 premium_unavailable with Retry-After means a short interruption at our end; try again after that many seconds. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
     """
 
     def sports(self) -> t.PremiumSportsResponse:
@@ -1756,7 +1769,7 @@ class PremiumResource(_Resource):
 
 
 class TrackingResource(_Resource):
-    """Tracking. Enterprise only. These endpoints are the REST side of the tracking data, and the tracking:{id} WebSocket channel sends the same data as live frames. Two rules hold for all of it. Positions follow the coordinate frame named in TrackingSummary.coordinates, and that frame differs by sport. Darts has no coordinates at all; each dart is placed by the bed it landed in. Tennis uses millimetres, with the centre of the net as the origin. Football, basketball and ice hockey use a 0–100 grid on which the home side attacks towards x = 100 for the whole match. Baseball has none either: its entries say where the runners stand, not where anyone is. A player named in tracking data is a name from the match squad, without an id. What a match holds depends on its sport. Football: a ball track and events during play (the flow of play, meaning attack, dangerous attack, ball safe and change of possession, along with goals, shots, cards, substitutions and set pieces). [Some competitions](https://datasportsapi.com/docs/tracking/events/#pass-coverage) have passes as well, each about half a minute after it was played. Tennis: the positions of the ball and the players as the match is played, with every serve and point. Basketball and ice hockey: a match timeline with the location of each shot, live since 2026-11-13; basketball has post-match events as well. Darts: a live timeline in which each dart and each visit is an entry (since 2026-11-13). Football and tennis gained a live timeline on 2026-11-23. How long after play each kind of data arrives is on the [update times](https://datasportsapi.com/docs/freshness/#after-play) page. Since 2026-11-24 table tennis and American football have live timelines too: every point in table tennis, which has no coordinates, and every play in American football, placed on a single axis of yards from the home goal line (field). Baseball joined on 2026-11-27 with a pitch-by-pitch timeline. Live positions of the players are not part of the API: only the live match tracker widget draws them. Two more live feeds followed: ice hockey’s scout puck spots (/tracking/spots, since 2026-12-11) and table tennis rally events with both players’ positions (/tracking/rally, since 2026-12-12); basketball’s ball track is made of the scout’s ball spots. Tracking has been available since 2026-11-12, for matches from 2026-11-07 on.
+    """Tracking. Ball positions, events placed on the field and a detailed timeline of the match. Enterprise only. This is the REST side; the tracking:{id} WebSocket channel sends the same data live. It exists for football, tennis, basketball, ice hockey, table tennis, American football, baseball and darts, in part of the competitions of each, for matches from 7 November 2026 on. In football, [some competitions](https://datasportsapi.com/docs/tracking/events/#pass-coverage) have passes too. How to read a position differs by sport, see [Coordinates](https://datasportsapi.com/docs/tracking/get/#coordinates), and how long after play each kind of data arrives is on the [update times](https://datasportsapi.com/docs/freshness/#after-play) page. Where the players stand is not part of the API; the live match tracker widget draws them.
     """
 
     def get(self, id: int | str) -> t.TrackingGetResponse:
@@ -1868,6 +1881,21 @@ class AsyncSportsResource(_Resource):
         Docs: https://datasportsapi.com/docs/catalog/sports-coverage/
         """
         return await self._client._request("GET", "/v2/coverage", None, None)
+
+
+class AsyncKeyResource(_Resource):
+    """Key
+
+    The asyncio twin: every method is awaited.
+    """
+
+    async def get(self) -> t.KeyGetResponse:
+        """Your key.
+
+        Plans: free, starter, pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/catalog/key-get/
+        """
+        return await self._client._request("GET", "/v2/key", None, None)
 
 
 class AsyncLivescoresResource(_Resource):
@@ -2289,7 +2317,7 @@ class AsyncFixturesResource(_Resource):
 
 
 class AsyncTeamsResource(_Resource):
-    """Teams. A team is whoever takes part: a club, a national side, a tennis player, a fighter, a driver or a constructor. Profiles, fixtures, squads, transfers, season numbers, trophies and rankings live here.
+    """Teams. Team is the word for every competitor, so next to clubs and national teams you find tennis players, fighters, drivers and doubles pairs here. You meet the ids in fixtures and standings, or look them up on /v2/search.
 
     The asyncio twin: every method is awaited.
     """
@@ -2532,7 +2560,7 @@ class AsyncTeamsResource(_Resource):
 
 
 class AsyncPlayersResource(_Resource):
-    """Players. The people in a squad: profile, transfer history, the seasons they have numbers for, career tables, match ratings and heatmaps.
+    """Players. The people in team sports, with ids from squads, lineups, leaderboards and /v2/search. Anyone who competes alone, like a tennis player, fighter or driver, belongs to [Teams](https://datasportsapi.com/docs/teams/).
 
     The asyncio twin: every method is awaited.
     """
@@ -2710,7 +2738,7 @@ class AsyncTransfersResource(_Resource):
 
 
 class AsyncLeaguesResource(_Resource):
-    """Leagues. A competition and everything inside one of its seasons: the table, rounds and fixtures, leaderboards, knockout brackets, team of the week and the season awards.
+    """Leagues. Everything around a league, cup or tournament and its seasons: tables, rounds and brackets, fixtures, leaderboards, awards, transfers and injuries.
 
     The asyncio twin: every method is awaited.
     """
@@ -3416,7 +3444,7 @@ class AsyncSearchResource(_Resource):
 
 
 class AsyncOddsResource(_Resource):
-    """Standard odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named; they have been available since 2026-11-04. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
+    """Standard odds. Odds are kept apart from match data. Fixtures, lists and stream deltas contain no betting fields, so nothing odds-related reaches your users unless you call the endpoints in this group or subscribe to the odds:{id} channel, the only two places where prices exist. The prices are those of a single bookmaker, before kick-off and in play, and reach us through our data source with no bookmaker named. The endpoints and the live channel are part of the Business and Enterprise plans. Before you show them, check the rules on displaying betting odds that apply where your users are, because they differ from place to place. The prices themselves come from a third party and are information only: not an offer to bet, and not betting advice. Adults only (18+); gamble responsibly.
 
     The asyncio twin: every method is awaited.
     """
@@ -3431,7 +3459,7 @@ class AsyncOddsResource(_Resource):
 
 
 class AsyncPremiumResource(_Resource):
-    """Premium odds. A second, deeper odds product beside the Standard odds, on paths of its own (/v2/premium-odds): a longer market list for every event, the record of each price move, and in-play prices the moment they change, over [WebSocket channels of their own](https://datasportsapi.com/docs/premium/websocket/). It is in beta, open on Business and Enterprise at no extra charge; after the beta, Business keeps it with the $299-a-month add-on and Enterprise keeps it in the plan. Any other plan receives 403 entitlement_required, which costs no quota, and there is no access at all through the AI chat, an MCP key or a widget key. Served today are the odds of matches, in play and before them, in the sports that /v2/premium-odds/sports returns; prices ahead of a match are not pushed, so read them over REST. Outrights, results and the races of horses, greyhounds and trotters are not available yet: those endpoints answer, with empty lists and a 404 for any single item. Premium ids are ours but form a numbering of their own, so an event id never works as a /v2/fixtures id. The way from an event to our match is its `fixtureId`: null ahead of the match, filled in for many events, though not for each, once play is under way. Until then, look the event up by name with `q`. A 503 premium_unavailable with Retry-After means a short interruption at our end; try again after that many seconds. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
+    """Premium odds. A second, deeper odds product beside the Standard odds, on paths of its own (/v2/premium-odds): a longer market list for every event, the record of each price move, and in-play prices the moment they change, over [WebSocket channels of their own](https://datasportsapi.com/docs/premium/websocket/). It is in beta, open on Business and Enterprise at no extra charge; after the beta, Business keeps it with the $299-a-month add-on and Enterprise keeps it in the plan. Any other plan receives 403 entitlement_required, which costs no quota, and there is no access at all through the AI chat, an MCP key or a widget key. Served today are the odds of matches, in play and before them, in the sports that /v2/premium-odds/sports returns; prices ahead of a match are not pushed, so read them over REST. Outrights, results and the races of horses, greyhounds and trotters are not available yet: those endpoints answer, with empty lists and a 404 for any single item. Premium ids are ours but form a numbering of their own, so an event id never works as a /v2/fixtures id. The way from an event to our match is its `fixtureId`: filled in for many events once play is under way, and in football often before the match as well; while it is null, look the event up by name with `q`. A 503 premium_unavailable with Retry-After means a short interruption at our end; try again after that many seconds. The prices come from a third party and are given as information only, never as betting advice. 18+ · Gamble responsibly.
 
     The asyncio twin: every method is awaited.
     """
@@ -3614,7 +3642,7 @@ class AsyncPremiumResource(_Resource):
 
 
 class AsyncTrackingResource(_Resource):
-    """Tracking. Enterprise only. These endpoints are the REST side of the tracking data, and the tracking:{id} WebSocket channel sends the same data as live frames. Two rules hold for all of it. Positions follow the coordinate frame named in TrackingSummary.coordinates, and that frame differs by sport. Darts has no coordinates at all; each dart is placed by the bed it landed in. Tennis uses millimetres, with the centre of the net as the origin. Football, basketball and ice hockey use a 0–100 grid on which the home side attacks towards x = 100 for the whole match. Baseball has none either: its entries say where the runners stand, not where anyone is. A player named in tracking data is a name from the match squad, without an id. What a match holds depends on its sport. Football: a ball track and events during play (the flow of play, meaning attack, dangerous attack, ball safe and change of possession, along with goals, shots, cards, substitutions and set pieces). [Some competitions](https://datasportsapi.com/docs/tracking/events/#pass-coverage) have passes as well, each about half a minute after it was played. Tennis: the positions of the ball and the players as the match is played, with every serve and point. Basketball and ice hockey: a match timeline with the location of each shot, live since 2026-11-13; basketball has post-match events as well. Darts: a live timeline in which each dart and each visit is an entry (since 2026-11-13). Football and tennis gained a live timeline on 2026-11-23. How long after play each kind of data arrives is on the [update times](https://datasportsapi.com/docs/freshness/#after-play) page. Since 2026-11-24 table tennis and American football have live timelines too: every point in table tennis, which has no coordinates, and every play in American football, placed on a single axis of yards from the home goal line (field). Baseball joined on 2026-11-27 with a pitch-by-pitch timeline. Live positions of the players are not part of the API: only the live match tracker widget draws them. Two more live feeds followed: ice hockey’s scout puck spots (/tracking/spots, since 2026-12-11) and table tennis rally events with both players’ positions (/tracking/rally, since 2026-12-12); basketball’s ball track is made of the scout’s ball spots. Tracking has been available since 2026-11-12, for matches from 2026-11-07 on.
+    """Tracking. Ball positions, events placed on the field and a detailed timeline of the match. Enterprise only. This is the REST side; the tracking:{id} WebSocket channel sends the same data live. It exists for football, tennis, basketball, ice hockey, table tennis, American football, baseball and darts, in part of the competitions of each, for matches from 7 November 2026 on. In football, [some competitions](https://datasportsapi.com/docs/tracking/events/#pass-coverage) have passes too. How to read a position differs by sport, see [Coordinates](https://datasportsapi.com/docs/tracking/get/#coordinates), and how long after play each kind of data arrives is on the [update times](https://datasportsapi.com/docs/freshness/#after-play) page. Where the players stand is not part of the API; the live match tracker widget draws them.
 
     The asyncio twin: every method is awaited.
     """
@@ -3713,6 +3741,7 @@ class _SyncResources:
     """The API groups as attributes of the client."""
 
     sports: SportsResource
+    key: KeyResource
     livescores: LivescoresResource
     fixtures: FixturesResource
     teams: TeamsResource
@@ -3735,6 +3764,7 @@ class _SyncResources:
 
     def _init_resources(self) -> None:
         self.sports = SportsResource(self)
+        self.key = KeyResource(self)
         self.livescores = LivescoresResource(self)
         self.fixtures = FixturesResource(self)
         self.teams = TeamsResource(self)
@@ -3760,6 +3790,7 @@ class _AsyncResources:
     """The API groups as attributes of the asyncio client."""
 
     sports: AsyncSportsResource
+    key: AsyncKeyResource
     livescores: AsyncLivescoresResource
     fixtures: AsyncFixturesResource
     teams: AsyncTeamsResource
@@ -3782,6 +3813,7 @@ class _AsyncResources:
 
     def _init_resources(self) -> None:
         self.sports = AsyncSportsResource(self)
+        self.key = AsyncKeyResource(self)
         self.livescores = AsyncLivescoresResource(self)
         self.fixtures = AsyncFixturesResource(self)
         self.teams = AsyncTeamsResource(self)
