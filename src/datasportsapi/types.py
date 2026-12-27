@@ -224,7 +224,7 @@ class FightState(TypedDict):
 
 
 class Referee(TypedDict):
-    """The match official (for cricket, the match referee) and the career totals the source records for them. For a per-match rate, divide a total by `games`."""
+    """The match official (for cricket, the match referee) and the career totals the source records for them. For a per-match rate, divide a total by `games`. They were read together with the fixture and then stay with it, so on a finished match they may trail `/v2/referees/{id}`, where the latest are."""
     id: int
     name: str
     slug: str | None
@@ -308,6 +308,17 @@ class FixturePatch(TypedDict, total=False):
     attendance: int | None
     bonus: BasketballBonus | None
     awarded: bool | None
+    home: TeamRef | None
+    away: TeamRef | None
+    homePlaceholder: str | None
+    awayPlaceholder: str | None
+    homeRecord: SeasonRecord | None
+    awayRecord: SeasonRecord | None
+    homeSeed: str | None
+    awaySeed: str | None
+    homeCurrentRanking: int | None
+    awayCurrentRanking: int | None
+    matchFormat: MatchFormat | None
 
 
 class FixturePatchStatus(TypedDict, total=False):
@@ -1774,6 +1785,7 @@ class SeasonInfo(TypedDict):
     hostCities: list[str]
     prizeMoney: Money | None
     tier: str | None
+    titleHolder: TeamRef | None
 
 
 class PlayerLeagueSeasons(TypedDict):
@@ -2575,6 +2587,38 @@ class TeamOfTheWeekPlayer(TypedDict):
     team: TeamRef | None
     position: Position | None
     rating: float | None
+    fixtureId: int | None
+
+
+class WeeklyPerformers(TypedDict):
+    """Who stood out in one round of a league season, statistic by statistic."""
+    round: WeeklyPerformerRound
+    categories: list[WeeklyPerformerCategory]
+
+
+class WeeklyPerformerRound(TypedDict):
+    """A round for which weekly performers exist."""
+    number: int
+    name: str | None
+    slug: str | None
+    startTime: str | None
+    current: bool
+
+
+class WeeklyPerformerCategory(TypedDict):
+    """One statistic of a round and the players who led it."""
+    category: WeeklyPerformerCategoryName
+    performers: list[WeeklyPerformer]
+
+
+class WeeklyPerformer(TypedDict):
+    """A player in a weekly performers list, with the match that put them there."""
+    player: PlayerRef
+    team: TeamRef | None
+    opponent: TeamRef | None
+    position: Position | None
+    value: float
+    statistics: dict[str, float]
     fixtureId: int | None
 
 
@@ -3419,6 +3463,8 @@ class LeagueChampion(TypedDict):
 class _OddsRequired(TypedDict):
     fixtureId: int
     updatedAt: str | None
+    stale: bool
+    staleSince: str | None
     markets: list[OddsMarket]
 
 
@@ -3496,6 +3542,8 @@ class FeaturedOdds(TypedDict):
     """The headline market for a fixture in a daily odds list — the three-way result in sports that allow draws, otherwise the winner market."""
     fixtureId: int
     market: OddsMarket
+    stale: bool
+    staleSince: str | None
 
 
 class WinningOdds(TypedDict):
@@ -3518,6 +3566,8 @@ class StreakOdds(TypedDict):
     """The markets a bookmaker prices next to a fixture's team streaks (GET /v2/fixtures/{id}/odds/streaks), supplied via our data source, in two lists: one for the recent-form streaks and one for the head-to-head streaks. A typical pairing puts the 2.5 match-goals or both-teams-to-score prices next to "More than 2.5 goals 9/10" or "Both teams scoring 7/7" for a side. The streaks themselves come from GET /v2/fixtures/{id}/streaks, and no market is bound to one particular streak. Mostly found on football fixtures in the larger leagues; elsewhere both lists are empty. The prices come from a third party and are for information only; they are not advice or an offer to bet. 18+ only; please gamble responsibly."""
     fixtureId: int
     updatedAt: str | None
+    stale: bool
+    staleSince: str | None
     general: list[OddsMarket]
     headToHead: list[OddsMarket]
 
@@ -3559,7 +3609,7 @@ class LiveWireTeam(TypedDict):
 
 
 class TrackingSummary(TypedDict):
-    """Which tracking data a fixture holds. In football: a ball track and events recorded live (goals, shots, cards, set pieces, the flow of play), completed after the final whistle by the full event list including passes and positions, and a timeline recorded live. In tennis: a live ball track and tracked events covering every serve and every point, and a live match timeline. In basketball: a live timeline with shot spots and events read after the match. In ice hockey: a live timeline showing where the shots came from. In darts: a live timeline of every dart and every visit. In table tennis: a live timeline with every point and each game won. In American football: a live timeline of every play with the ball’s spot, down and distance. In baseball: a live timeline of every pitch and play, without positions. The history begins on 7 November 2026."""
+    """Which tracking data a fixture holds. In football: a ball track and events recorded live. Shots, set pieces and the flow of play mostly come with a position, goals, cards and substitutions without one, and in some competitions there are passes with theirs. The read after the final whistle may add to these events and correct them. There is also a timeline recorded live. In tennis: a live ball track and tracked events covering every serve and every point, and a live match timeline. In basketball: a live timeline with shot spots and events read after the match. In ice hockey: a live timeline showing where the shots came from. In darts: a live timeline of every dart and every visit. In table tennis: a live timeline with every point and each game won. In American football: a live timeline of every play with the ball’s spot, down and distance. In baseball: a live timeline of every pitch and play, without positions. The history begins on 7 November 2026."""
     fixtureId: int
     sport: Literal["football", "tennis", "basketball", "ice-hockey", "darts", "table-tennis", "american-football", "baseball"]
     coordinates: TrackingCoordinates
@@ -3810,450 +3860,6 @@ class TrackingSnapshot(TypedDict):
     rally: list[RallyEvent]
 
 
-class PremiumSport(TypedDict):
-    """A sport covered by premium odds, with its event counts (GET /v2/premium-odds/sports)."""
-    id: int
-    slug: str
-    name: str
-    kind: Literal["match", "outright", "racing"]
-    liveEvents: int
-    prematchEvents: int
-    outrights: int
-
-
-class PremiumCompetition(TypedDict):
-    """A competition covered by premium odds (GET /v2/premium-odds/competitions)."""
-    id: int
-    sport: PremiumSportRef
-    name: str
-    region: str | None
-    events: int
-    outrights: int
-
-
-class PremiumMarketType(TypedDict):
-    """A kind of market; the id is the same in every event, and `type` filters markets by it."""
-    id: int
-    sport: PremiumSportRef
-    name: str
-    counterparts: PremiumTypeCounterparts | None
-
-
-class PremiumTypeCounterparts(TypedDict):
-    """Market types of the other phase that hold the same bet and are settled alike. No type id occurs in both phases."""
-    match: Literal["line", "name"]
-    typeIds: list[int]
-
-
-class _PremiumEventRequired(TypedDict):
-    id: int
-    sport: PremiumSportRef
-    competition: PremiumCompetitionRef
-    name: str
-    home: str | None
-    away: str | None
-    startsAt: str | None
-    phase: PremiumEventPhase
-    statusText: str | None
-    score: PremiumScore | None
-    clock: PremiumClock | None
-    marketCount: int
-    coverage: PremiumCoverage | None
-    fixtureId: int | None
-    updatedAt: str
-
-
-class PremiumEvent(_PremiumEventRequired, total=False):
-    """A premium odds event, meaning a match before or during play. Ids are ours; `fixtureId` leads to the matching fixture."""
-    sidesSwapped: bool
-    mergedIds: list[int]
-    replacedBy: int
-    refs: PremiumEventRefs
-    stale: bool
-    staleSince: str | None
-
-
-class PremiumEventRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: OddsEventRef
-
-
-class _PremiumLiveEventRequired(TypedDict):
-    id: int
-    sport: PremiumSportRef
-    competition: PremiumCompetitionRef
-    name: str
-    home: str | None
-    away: str | None
-    startsAt: str | None
-    phase: PremiumEventPhase
-    statusText: str | None
-    score: PremiumScore | None
-    clock: PremiumClock | None
-    marketCount: int
-    coverage: PremiumCoverage | None
-    fixtureId: int | None
-    updatedAt: str
-    headline: list[PremiumMarket]
-
-
-class PremiumLiveEvent(_PremiumLiveEventRequired, total=False):
-    """An event in play together with its headline markets (GET /v2/premium-odds/events/live, and the premiumOdds:live snapshot)."""
-    sidesSwapped: bool
-    mergedIds: list[int]
-    replacedBy: int
-    refs: PremiumLiveEventRefs
-    stale: bool
-    staleSince: str | None
-
-
-class PremiumLiveEventRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: OddsEventRef
-
-
-class PremiumEventMarkets(TypedDict):
-    """One event plus all the markets stored for it."""
-    event: PremiumEvent
-    markets: list[PremiumMarket]
-
-
-class PremiumLinkedEventsMarkets(TypedDict):
-    """What a fixture returns when it is linked to more than one event: the events and all their markets."""
-    events: list[PremiumEvent]
-    markets: list[PremiumMarket]
-
-
-class _PremiumMarketRequired(TypedDict):
-    id: int
-    typeId: int
-    name: str
-    group: str | None
-    phase: PremiumMarketPhase
-    status: PremiumMarketStatus
-    columns: list[str] | None
-    goalNumber: str | None
-    enhanced: bool
-    eachWay: PremiumEachWay | None
-    selections: list[PremiumSelection]
-    updatedAt: str
-
-
-class PremiumMarket(_PremiumMarketRequired, total=False):
-    """A single market of an event, race or outright, with every selection in it."""
-    refs: PremiumMarketRefs
-    stale: bool
-
-
-class PremiumMarketRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: OddsMarketRef
-
-
-class _PremiumSelectionRequired(TypedDict):
-    id: int
-    name: str
-    order: int
-    column: str | None
-    line: str | None
-    lineValue: float | None
-    price: PremiumPrice
-    status: PremiumSelectionStatus
-    playerName: str | None
-    updatedAt: str
-
-
-class PremiumSelection(_PremiumSelectionRequired, total=False):
-    """A single betting choice inside a market, with its price."""
-    refs: PremiumSelectionRefs
-
-
-class PremiumSelectionRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: OddsSelectionRef
-
-
-class PremiumEachWay(TypedDict):
-    """Each-way terms: which share of the win odds is paid and for how many places."""
-    fraction: str
-    places: int
-
-
-class PremiumPrice(TypedDict):
-    """A price, in the source's fractional notation and in decimal."""
-    decimal: float | None
-    fractional: str | None
-
-
-class PremiumScore(TypedDict):
-    """The score as the premium odds source prints it."""
-    text: str | None
-    home: int | None
-    away: int | None
-    points: str | None
-    serving: Literal["home", "away"] | None
-
-
-class PremiumClock(TypedDict):
-    """Clock of the match in the terms of the premium odds source."""
-    minutes: int | None
-    seconds: int | None
-    running: bool
-    countsDown: bool
-    referenceAt: str | None
-
-
-class PremiumSportRef(TypedDict):
-    """Short reference to a premium odds sport, used inside other objects."""
-    id: int
-    slug: str
-    name: str
-
-
-class PremiumCompetitionRef(TypedDict):
-    """Short reference to a premium odds competition, used inside other objects."""
-    id: int
-    name: str
-    region: str | None
-
-
-class PremiumPricePoint(TypedDict):
-    """One recorded price change; the series is unsampled and in order. `marketStatus` repeats what the source said about the market at that moment, so it can read `open` although none of the prices was open."""
-    at: str
-    marketId: int
-    marketName: str | None
-    goalNumber: str | None
-    selectionId: int
-    price: PremiumPrice
-    line: str | None
-    status: PremiumSelectionStatus
-    marketStatus: PremiumMarketStatus
-
-
-class PremiumEventResult(TypedDict):
-    """The final state of an event that has left play. No results are served yet."""
-    eventId: int
-    finalStatusText: str | None
-    score: PremiumScore | None
-    endedAt: str | None
-    settlements: list[PremiumSettlement] | None
-
-
-class PremiumSettlement(TypedDict):
-    """How the source settled a selection, when it publishes that."""
-    marketId: int
-    selectionId: int
-    result: Literal["win", "lose", "void", "place", "halfWin", "halfLose"]
-
-
-class _PremiumOutrightRequired(TypedDict):
-    id: int
-    sport: PremiumSportRef
-    competition: PremiumCompetitionRef | None
-    name: str
-    closesAt: str | None
-    status: PremiumMarketStatus
-    leaderboard: list[PremiumOutrightLeaderboardItem] | None
-    updatedAt: str
-    markets: list[PremiumMarket]
-
-
-class PremiumOutright(_PremiumOutrightRequired, total=False):
-    """An outright (a winner market for a competition or season) with its markets."""
-    refs: PremiumOutrightRefs
-
-
-class PremiumOutrightLeaderboardItem(TypedDict):
-    selectionId: int
-    position: str | None
-    score: str | None
-
-
-class PremiumOutrightRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: PremiumOutrightRefsSource1
-
-
-class PremiumOutrightRefsSource1(TypedDict, total=False):
-    eventId: int
-    meetingId: int
-    raceId: int
-    horseId: int
-
-
-class _PremiumOutrightRowRequired(TypedDict):
-    id: int
-    sport: PremiumSportRef
-    competition: PremiumCompetitionRef | None
-    name: str
-    closesAt: str | None
-    status: PremiumMarketStatus
-    leaderboard: list[PremiumOutrightRowLeaderboardItem] | None
-    updatedAt: str
-
-
-class PremiumOutrightRow(_PremiumOutrightRowRequired, total=False):
-    """An outright as it appears in a list, without markets."""
-    refs: PremiumOutrightRowRefs
-
-
-class PremiumOutrightRowLeaderboardItem(TypedDict):
-    selectionId: int
-    position: str | None
-    score: str | None
-
-
-class PremiumOutrightRowRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: PremiumOutrightRowRefsSource1
-
-
-class PremiumOutrightRowRefsSource1(TypedDict, total=False):
-    eventId: int
-    meetingId: int
-    raceId: int
-    horseId: int
-
-
-class _PremiumMeetingRequired(TypedDict):
-    id: int
-    sport: PremiumSportRef
-    name: str
-    region: str | None
-    date: str
-    going: str | None
-    surface: str | None
-    races: list[PremiumRaceRef]
-    updatedAt: str
-
-
-class PremiumMeeting(_PremiumMeetingRequired, total=False):
-    """A racing meeting and its races."""
-    refs: PremiumMeetingRefs
-
-
-class PremiumMeetingRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: PremiumMeetingRefsSource1
-
-
-class PremiumMeetingRefsSource1(TypedDict, total=False):
-    eventId: int
-    meetingId: int
-    raceId: int
-    horseId: int
-
-
-class PremiumRaceRef(TypedDict):
-    """A race as it appears inside its meeting."""
-    id: int
-    number: int | None
-    name: str | None
-    offAt: str | None
-    status: Literal["scheduled", "off", "finished", "abandoned"]
-
-
-class _PremiumRaceRequired(TypedDict):
-    id: int
-    meetingId: int
-    number: int | None
-    name: str | None
-    offAt: str | None
-    distance: str | None
-    raceClass: str | None
-    status: Literal["scheduled", "off", "finished", "abandoned"]
-    eachWay: PremiumEachWay | None
-    preview: str | None
-    runners: list[PremiumRunner]
-    markets: list[PremiumMarket]
-    updatedAt: str
-
-
-class PremiumRace(_PremiumRaceRequired, total=False):
-    """A race card with runners, markets and status."""
-    refs: PremiumRaceRefs
-
-
-class PremiumRaceRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: PremiumRaceRefsSource1
-
-
-class PremiumRaceRefsSource1(TypedDict, total=False):
-    eventId: int
-    meetingId: int
-    raceId: int
-    horseId: int
-
-
-class _PremiumRunnerRequired(TypedDict):
-    id: int
-    horseId: int | None
-    name: str
-    saddleNumber: int | None
-    stall: int | None
-    jockey: str | None
-    trainer: str | None
-    age: int | None
-    weight: str | None
-    form: str | None
-    record: PremiumRunnerRecord | None
-    courseDistanceRecord: PremiumRunnerCourseDistanceRecord | None
-    description: str | None
-    silkUrl: str | None
-    status: Literal["runner", "nonRunner", "withdrawn"]
-
-
-class PremiumRunner(_PremiumRunnerRequired, total=False):
-    """A single runner on a race card."""
-    refs: PremiumRunnerRefs
-
-
-class PremiumRunnerRecord(TypedDict):
-    runs: int
-    wins: int
-    seconds: int
-    thirds: int
-
-
-class PremiumRunnerCourseDistanceRecord(TypedDict):
-    runs: int
-    wins: int
-    seconds: int
-    thirds: int
-
-
-class PremiumRunnerRefs(TypedDict, total=False):
-    """The odds source's own identifiers, grouped by source; `source1` is the source in use today. Left out when the source supplies none or references are switched off."""
-    source1: PremiumRunnerRefsSource1
-
-
-class PremiumRunnerRefsSource1(TypedDict, total=False):
-    eventId: int
-    meetingId: int
-    raceId: int
-    horseId: int
-
-
-class PremiumRaceResult(TypedDict):
-    """A race's placings and the dividends published for it."""
-    raceId: int
-    placings: list[PremiumRaceResultPlacingsItem]
-    dividends: list[PremiumRaceResultDividendsItem] | None
-
-
-class PremiumRaceResultPlacingsItem(TypedDict):
-    runnerId: int
-    position: int | None
-    startingPrice: PremiumPrice | None
-
-
-class PremiumRaceResultDividendsItem(TypedDict):
-    market: str
-    selections: str
-    payout: str
-
-
 class WsWelcome(TypedDict):
     """The server sends this frame first, as soon as the connection opens."""
     type: Literal["welcome"]
@@ -4284,7 +3890,7 @@ class WsDelta(TypedDict):
 
 
 class WsFixture(TypedDict):
-    """On the four list channels (livescores, sport:{slug}, league:{id}, team:{id}): the channel’s set gained a fixture — after kick-off, or when the server first sees it. The frame carries the complete Fixture, exactly as a snapshot would contain it. Append it to your list and apply subsequent deltas to it. fixture:{id} channels never receive this frame."""
+    """On the four list channels (livescores, sport:{slug}, league:{id}, team:{id}): the channel’s set gained a fixture — after kick-off, or when the server first sees it. The frame carries the complete Fixture, exactly as a snapshot would contain it. Put it in your list, over your own copy in case you hold one, and apply subsequent deltas to it. fixture:{id} channels never receive this frame."""
     type: Literal["fixture"]
     channel: str
     seq: int
@@ -4316,7 +3922,7 @@ class WsRestored(TypedDict):
 
 
 class WsSubscribed(TypedDict):
-    """Confirms a subscribe. It follows the frames of a `lastSeq` replay, answers a second subscribe to a channel you already hold, and, for the scout and premium odds channels, is always the first of a pair: every state delivery there (subscribe, resync, or a gap beyond replay) is this frame immediately followed by a `scoutSnapshot` or `premiumOddsSnapshot` that has no seq and is valid at this frame's seq."""
+    """Confirms a subscribe. It follows the frames of a `lastSeq` replay, answers a second subscribe to a channel you already hold, and, for the scout channels, is always the first of a pair: every state delivery there (subscribe, resync, or a gap beyond replay) is this frame immediately followed by a `scoutSnapshot` that has no seq and is valid at this frame's seq."""
     type: Literal["subscribed"]
     channel: str
     seq: int
@@ -4462,7 +4068,7 @@ class WsRaceResults(TypedDict):
 
 
 class WsOdds(TypedDict):
-    """On odds:{fixtureId}: prices have moved. The main market, which is the result in football and the winner in tennis and volleyball, follows the source’s live odds feed within roughly a second. Everything else (the other markets, suspensions, newly added markets, settlement flags) is read again over REST: every 30 s during the match and every 2 minutes ahead of it, or every 10 or 30 minutes ahead of it while many fixtures are being followed. A short suspension can fall between two reads; Premium odds carry suspensions live. Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
+    """On odds:{fixtureId}: prices have moved. The main market, which is the result in football and the winner in tennis and volleyball, follows within roughly a second. In basketball and ice hockey during play, prices and suspensions go out the moment we get them, provided the bookmaker’s live prices reach us. A line that moves shows as two markets there: the former one with `suspended` true, the new one added. After a break in those live prices, a market whose regular prices are built on another margin may keep to them, one read every 30 s, up to its end. Whatever is left (all other prices, suspensions and new markets, plus the settlement flags) is read every 30 s during the match and every 2 minutes ahead of it, or every 10 or 30 minutes ahead of it while many fixtures are being followed. Hold on to the snapshot (an Odds, as returned by GET /v2/fixtures/{id}/odds) and merge every frame into it by market `key`. Odds travel exclusively on `odds:{id}`; no other channel includes them."""
     type: Literal["odds"]
     channel: str
     seq: int
@@ -4472,6 +4078,8 @@ class WsOdds(TypedDict):
     updatedAt: str
     markets: list[OddsMarket]
     removed: list[str]
+    stale: bool
+    staleSince: str | None
 
 
 class WsBall(TypedDict):
@@ -4486,7 +4094,7 @@ class WsBall(TypedDict):
 
 
 class WsTrackedEvent(TypedDict):
-    """On tracking:{fixtureId}: one more tracked event. Tennis sends each serve, point, ball position and player position live. Football sends, live and about 12 to 18 a minute, its goals, shots, cards, substitutions, set pieces and the flow-of-play types (possessionChange, flowAttack, flowDangerousAttack, flowBallSafe), in some competitions the passes too, later than the rest; other details come with the post-match read. Basketball events come mostly in that burst. Keep events keyed by key; receiving a key you already have means the same event again."""
+    """On tracking:{fixtureId}: one more tracked event. Tennis sends each serve, point, ball position and player position live. Football sends, live and about 12 to 18 a minute, its goals, shots, cards, substitutions, set pieces and the flow-of-play types (possessionChange, flowAttack, flowDangerousAttack, flowBallSafe), in some competitions the passes too, later than the rest but mostly within two minutes of play; the post-match read may add events and correct them. Basketball events come mostly in that burst. Keep events keyed by key; receiving a key you already have means the same event again."""
     type: Literal["trackedEvent"]
     channel: str
     seq: int
@@ -4593,140 +4201,6 @@ class _WsErrorRequired(TypedDict):
 class WsError(_WsErrorRequired, total=False):
     """The server rejected a frame you sent. Your connection remains open."""
     channel: str
-
-
-class WsPremiumOddsSnapshot(TypedDict):
-    """Premium odds channels: the full state of the channel, sent after subscribing and after a resync instead of a snapshot frame. It follows the `subscribed` frame at that frame's seq and has no seq itself; the next frame carries seq + 1. Throw away what you held for the channel and use this. Remember the seq of that `subscribed` frame as your last seq, since a reconnect passes it as `lastSeq`. A `lastSeq` replay delivers no snapshot, because the replayed frames already bring you current. On premiumOdds:live and premiumOdds:live:{sport} each event's `headline` holds up to three of its main in-play markets."""
-    type: Literal["premiumOddsSnapshot"]
-    channel: str
-    ts: int
-    data: Any
-
-
-class WsPremiumPrice(TypedDict):
-    """Sent on premiumOdds:event:{id}, and on premiumOdds:live and premiumOdds:live:{sport} for headline markets of an event in play. Prices, lines or states of some selections of a market moved. Write those fields onto the selections you hold; a selection whose line moved keeps its id. If a line moves, the new line and the new price may come in two frames, about a second apart at most."""
-    type: Literal["price"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    marketId: int
-    changes: list[WsPremiumPriceChangesItem]
-
-
-class WsPremiumPriceChangesItem(TypedDict):
-    selectionId: int
-    price: PremiumPrice
-    line: str | None
-    status: PremiumSelectionStatus
-
-
-class WsPremiumMarket(TypedDict):
-    """Sent on premiumOdds:event:{id}, and on the live channels for headline markets of an in-play event. A market appeared, or its name, columns or selections changed. It carries the ENTIRE market: insert or replace under `market.id` (on live channels, inside the `headline` of the event named by `eventId`). On those channels it is also the way a market enters an event's headline."""
-    type: Literal["market"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    market: PremiumMarket
-
-
-class WsPremiumMarketStatus(TypedDict):
-    """Sent on premiumOdds:event:{id}, and on the live channels for headline markets of an event in play. A market as a whole was suspended, reopened or closed; set its status. Closed means the market is not offered any more: show it as closed or delete it. When an event enters play, ends or is removed, every market it had before the start receives one such frame with closed. A market left with no open or suspended selection stays listed for a brief grace period, then departs through one closed frame, and reappears in full as `market` if selections come back. The frame also comes with `suspended` when the last price of the market that was open is suspended or disappears, and with `open` as soon as one can be taken again."""
-    type: Literal["marketStatus"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    marketId: int
-    status: PremiumMarketStatus
-
-
-class WsPremiumMarketRemoved(TypedDict):
-    """Sent on premiumOdds:live and premiumOdds:live:{sport}. A market dropped out of the event's `headline`: a stronger main market overtook it, it closed, or it is no longer served. Take it out of that event's headline; premiumOdds:event:{id} may still list it. That channel gets no such frame at present: a market the source stops listing shows up there as `marketStatus` closed, and you can handle it alike."""
-    type: Literal["marketRemoved"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    marketId: int
-
-
-class WsPremiumSelectionRemoved(TypedDict):
-    """Sent on premiumOdds:event:{id}, and on the live channels for headline markets of an event in play. A selection was dropped from its market; delete it there."""
-    type: Literal["selectionRemoved"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    marketId: int
-    selectionId: int
-
-
-class _WsPremiumEventStateRequired(TypedDict):
-    type: Literal["eventState"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-
-
-class WsPremiumEventState(_WsPremiumEventStateRequired, total=False):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event's state moved: copy over the keys present (a null stores null) and leave absent ones alone. `fixtureId` can travel by itself when an event is first tied to one of our fixtures. When an event leaves play, its `eventRemoved` goes out first and this frame (phase ended or removed) straight after; on the live channels, ignore event frames for an event you have dropped."""
-    phase: PremiumEventPhase
-    statusText: str | None
-    score: PremiumScore | None
-    clock: PremiumClock | None
-    startsAt: str | None
-    fixtureId: int | None
-    sidesSwapped: bool
-    coverage: PremiumCoverage | None
-    replacedBy: int | None
-
-
-class WsPremiumEventAdded(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event entered play. Its `headline` is empty in this frame; headline markets arrive afterwards as `market` frames. On the live channels add the event to your list. On premiumOdds:event:{id}, adopt its fields as the event's state and keep the markets you hold."""
-    type: Literal["eventAdded"]
-    channel: str
-    seq: int
-    ts: int
-    event: PremiumLiveEvent
-
-
-class _WsPremiumEventRemovedRequired(TypedDict):
-    type: Literal["eventRemoved"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    reason: Literal["ended", "removed"]
-
-
-class WsPremiumEventRemoved(_WsPremiumEventRemovedRequired, total=False):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event left play, either by ending or because the source no longer lists it, or it dropped off the lists before its match. On the live channels take it off your list; premiumOdds:event:{id} stays open, and an `eventState` carrying the new `phase` normally comes next. One form carries `replacedBy` (any sport): the match of a pre-match event is listed twice, so shortly after the start this frame goes out a single time and the event’s markets are closed through `marketStatus`; carry on with `premiumOdds:event:{replacedBy}`. A live channel never had such an event, which leaves nothing to take off there. On premiumOdds:event:{id} alone, it is sent once for an event with nothing on offer that leaves the lists before its start (see `marketCount` on the event). No `eventState` comes after that one: the event keeps `phase` prematch and can still be read by id. A later `market` frame, or an `eventState` that moves `startsAt` back, tells you it is on the lists again."""
-    replacedBy: int
-
-
-class WsPremiumEventStale(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. In play, the event's feed went silent (`stale: true`) or resumed (`stale: false`), one frame per change, also when only this event falls silent while its match goes on; an event can turn stale repeatedly. Before the start (premiumOdds:event:{id} only) it says that the event's prices are overdue for a refresh (`stale: true`) or have been refreshed (`stale: false`). When refreshes were due and no event got one for some 10 minutes, every event before its start gets `stale: true`; `stale: false` follows with the refresh of its own prices or, if it missed none of its scheduled refreshes, about 10 minutes after the source is back; if a stale pre-match event enters play, it receives `stale: false`, unless it is also stale once in play. Store `stale` and `staleSince` on the event. Should an event leave play while stale, no closing `stale: false` follows; `eventRemoved` ends it. A market's own `stale` never travels in this frame; read it over REST. Prices remain as the source last showed them and we suspend no market on this account."""
-    type: Literal["eventStale"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    stale: bool
-    staleSince: str | None
-
-
-class WsPremiumEventUnlinked(TypedDict):
-    """Sent on premiumOdds:event:{id}, premiumOdds:live and premiumOdds:live:{sport}. The event is no longer one of fixture `fixtureId`'s: a client that files premium odds under our fixtures should remove the event with its markets and prices from that fixture, since they never belonged to it. Any sport can send it. An `eventState` with the new `fixtureId` (null if none) follows immediately. The event stays what it was: channel, markets and the REST read of the event keep working."""
-    type: Literal["eventUnlinked"]
-    channel: str
-    seq: int
-    ts: int
-    eventId: int
-    fixtureId: int
-    reason: Literal["unlinked", "moved"]
 
 
 # One of the two sides in a fixture.
@@ -5045,6 +4519,10 @@ CompetitionType: TypeAlias = Literal["domesticLeague", "domesticCup", "internati
 TeamOfTheWeekPeriodKind: TypeAlias = Literal["round", "week", "month", "season", "other"]
 
 
+# Which statistic a weekly performers list ranks.
+WeeklyPerformerCategoryName: TypeAlias = Literal["passingYards", "rushingYards", "receivingYards", "touchdowns", "sacks", "tackles"]
+
+
 # Something a player is notably good or weak at.
 PlayerCharacteristic: TypeAlias = Literal["anchorPlay", "penaltyTaking", "directFreeKicks", "longShots", "finishing", "passing", "playmaking", "tackling", "ballInterception", "consistency", "crossing", "longBalls", "ballControl", "groundDuels", "aerialDuels", "errorProneness", "discipline", "penaltySaving", "reflexes", "runsOut", "highClaims", "ballHandling", "longShotsSaving", "positioning", "highPressing", "other"]
 
@@ -5266,35 +4744,11 @@ BaseballHalf: TypeAlias = Literal["top", "bottom"]
 
 
 # Codes that a WebSocket `error` frame can carry.
-WsErrorCode: TypeAlias = Literal["bad_frame", "unknown_channel", "channel_forbidden", "unknown_league", "unknown_fixture", "unknown_race", "unknown_team", "history_not_in_plan", "not_subscribed", "too_many_channels", "snapshot_failed", "rate_limited", "entitlement_required", "unknown_premium_event"]
-
-
-# State of a selection, as the source flags it.
-PremiumSelectionStatus: TypeAlias = Literal["open", "suspended", "withdrawn", "removed"]
-
-
-# State of a market.
-PremiumMarketStatus: TypeAlias = Literal["open", "suspended", "closed"]
-
-
-# Phase of an event.
-PremiumEventPhase: TypeAlias = Literal["prematch", "inplay", "ended", "removed"]
-
-
-# How much of an event's market list we hold before it starts. It does not describe how current the prices are.
-PremiumCoverage: TypeAlias = Literal["main", "full"]
-
-
-# Whether a market belongs to the pre-match or the in-play offer.
-PremiumMarketPhase: TypeAlias = Literal["prematch", "inplay"]
+WsErrorCode: TypeAlias = Literal["bad_frame", "unknown_channel", "channel_forbidden", "unknown_league", "unknown_fixture", "unknown_race", "unknown_team", "history_not_in_plan", "not_subscribed", "too_many_channels", "snapshot_failed", "rate_limited", "premium_odds_ended"]
 
 
 # periodN: Regulation period number N. What a period is depends on the sport: a half in football, rugby, handball, futsal, minifootball and bandy; a quarter in basketball, American football, water polo and aussie rules; a period in ice hockey and floorball; a set in tennis, volleyball, table tennis, badminton and padel; an inning in baseball; a round in combat sports; a map / game in esports; a leg / frame block in darts and snooker. inningN: Cricket only: innings number N. extra1: Football and futsal: the opening half of extra time. extra2: Football and futsal: the closing half of extra time. overtime: Every overtime period summed into one value (American football, basketball, handball, ice hockey, water polo, …), as used by scores, status.period and incidents. In baseball it holds the runs scored in extra innings, and only when the source provides no inning-by-inning split (period10, …). overtimeN: Overtime number N, where the source numbers them separately: in match statistics, in play by play and on ice hockey shots. A single overtime is still overtime1, and a basketball game that needs two has overtime1 and overtime2. Scores, status.period and incidents keep the combined `overtime`. penalties: The penalty shoot-out, which appears only as a `status.period` value; its score is kept in ScoreSide.penalties, not under a `periods` key.
 PeriodKey: TypeAlias = str
-
-
-# A fixture's premium odds: the one linked event with its markets, or, when several events are linked, their list and all their markets.
-PremiumFixtureMarkets: TypeAlias = Any
 
 
 class _ExportRequired(TypedDict):
@@ -7153,7 +6607,7 @@ class LeaguesFixturesResponse(_LeaguesFixturesResponseRequired, total=False):
 
 
 class LeaguesFixturesMeta(TypedDict, total=False):
-    """meta of GET /v2/leagues/{id}/fixtures: season, count; for a round also round, slug, prefix; for a type also type, page, hasNextPage; historyFrom if older fixtures were dropped; truncated and hint appear when no further page is served although the list may continue."""
+    """meta of GET /v2/leagues/{id}/fixtures: count; season, except for a league that has none; for a round also round, slug, prefix; for a type also type, page, hasNextPage; historyFrom if older fixtures were dropped; truncated and hint appear when no further page is served although the list may continue."""
     season: int
     round: int
     slug: str | None
@@ -7529,6 +6983,42 @@ class LeaguesTeamOfTheWeekMeta(TypedDict, total=False):
     ignoredParams: list[str]
 
 
+class _LeaguesWeeklyPerformerRoundsResponseRequired(TypedDict):
+    data: list[WeeklyPerformerRound]
+
+
+class LeaguesWeeklyPerformerRoundsResponse(_LeaguesWeeklyPerformerRoundsResponseRequired, total=False):
+    """The answer of GET /v2/leagues/{id}/weekly-performers/rounds."""
+    meta: LeaguesWeeklyPerformerRoundsMeta
+
+
+class LeaguesWeeklyPerformerRoundsMeta(TypedDict, total=False):
+    """meta of GET /v2/leagues/{id}/weekly-performers/rounds: season, count."""
+    season: int
+    count: int
+    media: str | None
+    ignoredParams: list[str]
+
+
+class _LeaguesWeeklyPerformersResponseRequired(TypedDict):
+    data: WeeklyPerformers
+
+
+class LeaguesWeeklyPerformersResponse(_LeaguesWeeklyPerformersResponseRequired, total=False):
+    """The answer of GET /v2/leagues/{id}/weekly-performers."""
+    meta: LeaguesWeeklyPerformersMeta
+
+
+class LeaguesWeeklyPerformersMeta(TypedDict, total=False):
+    """meta of GET /v2/leagues/{id}/weekly-performers: season, round and slug (those of the round returned), count (lists)."""
+    season: int
+    round: int
+    slug: str | None
+    count: int
+    media: str | None
+    ignoredParams: list[str]
+
+
 class _LeaguesFeaturedFixturesResponseRequired(TypedDict):
     data: list[Fixture]
 
@@ -7772,7 +7262,7 @@ class RacesResultsResponse(_RacesResultsResponseRequired, total=False):
 
 
 class RacesResultsMeta(TypedDict, total=False):
-    """meta of GET /v2/races/{id}/results: race, session (the one returned, or null for the table of the race as a whole), count."""
+    """meta of GET /v2/races/{id}/results: race, session (the one returned; null for the table of the race as a whole, or for a finished rally without a final table), count."""
     race: int
     session: int | None
     count: int
@@ -8232,364 +7722,6 @@ class OddsListMeta(TypedDict, total=False):
     tz: str
     utcFrom: str
     utcTo: str
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumSportsResponseRequired(TypedDict):
-    data: list[PremiumSport]
-
-
-class PremiumSportsResponse(_PremiumSportsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/sports."""
-    meta: PremiumSportsMeta
-
-
-class PremiumSportsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/sports: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumCompetitionsResponseRequired(TypedDict):
-    data: list[PremiumCompetition]
-
-
-class PremiumCompetitionsResponse(_PremiumCompetitionsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/competitions."""
-    meta: PremiumCompetitionsMeta
-
-
-class PremiumCompetitionsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/competitions: limit, count, nextCursor (null on the final page; pages run in id order)."""
-    limit: int
-    count: int
-    nextCursor: str | None
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumCompetitionResponseRequired(TypedDict):
-    data: PremiumCompetition
-
-
-class PremiumCompetitionResponse(_PremiumCompetitionResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/competitions/{id}."""
-    meta: PremiumCompetitionMeta
-
-
-class PremiumCompetitionMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/competitions/{id}: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumEventsResponseRequired(TypedDict):
-    data: list[PremiumEvent]
-
-
-class PremiumEventsResponse(_PremiumEventsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/events."""
-    meta: PremiumEventsMeta
-
-
-class PremiumEventsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events: limit, count, nextCursor (null on the final page; pages follow id order), historyFrom (present only if rows before your plan's window were left out, giving the first readable day; `count` may then be under `limit` while further pages remain)."""
-    limit: int
-    count: int
-    nextCursor: str | None
-    historyFrom: str
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumLiveEventsResponseRequired(TypedDict):
-    data: list[PremiumLiveEvent]
-
-
-class PremiumLiveEventsResponse(_PremiumLiveEventsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/events/live."""
-    meta: PremiumLiveEventsMeta
-
-
-class PremiumLiveEventsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/live: count."""
-    count: int
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumEventResponseRequired(TypedDict):
-    data: PremiumEvent
-
-
-class PremiumEventResponse(_PremiumEventResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/events/{id}."""
-    meta: PremiumEventMeta
-
-
-class PremiumEventMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/{id}: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumEventMarketsResponseRequired(TypedDict):
-    data: PremiumEventMarkets
-
-
-class PremiumEventMarketsResponse(_PremiumEventMarketsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/events/{id}/markets."""
-    meta: PremiumEventMarketsMeta
-
-
-class PremiumEventMarketsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/{id}/markets: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumEventMarketResponseRequired(TypedDict):
-    data: PremiumMarket
-
-
-class PremiumEventMarketResponse(_PremiumEventMarketResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/events/{id}/markets/{marketId}."""
-    meta: PremiumEventMarketMeta
-
-
-class PremiumEventMarketMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/{id}/markets/{marketId}: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumEventHistoryResponseRequired(TypedDict):
-    data: list[PremiumPricePoint]
-
-
-class PremiumEventHistoryResponse(_PremiumEventHistoryResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/events/{id}/history."""
-    meta: PremiumEventHistoryMeta
-
-
-class PremiumEventHistoryMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/{id}/history: limit, count, nextCursor (null on the final page; pages run in id order), archivedBefore (ISO time or null: points older than this come from our archive)."""
-    limit: int
-    count: int
-    nextCursor: str | None
-    archivedBefore: str | None
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumEventResultResponseRequired(TypedDict):
-    data: PremiumEventResult
-
-
-class PremiumEventResultResponse(_PremiumEventResultResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/events/{id}/result."""
-    meta: PremiumEventResultMeta
-
-
-class PremiumEventResultMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/events/{id}/result: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumFixtureMarketsResponseRequired(TypedDict):
-    data: PremiumFixtureMarkets
-
-
-class PremiumFixtureMarketsResponse(_PremiumFixtureMarketsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/fixtures/{id}/markets."""
-    meta: PremiumFixtureMarketsMeta
-
-
-class PremiumFixtureMarketsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/fixtures/{id}/markets: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumMarketTypesResponseRequired(TypedDict):
-    data: list[PremiumMarketType]
-
-
-class PremiumMarketTypesResponse(_PremiumMarketTypesResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/market-types."""
-    meta: PremiumMarketTypesMeta
-
-
-class PremiumMarketTypesMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/market-types: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumResultsResponseRequired(TypedDict):
-    data: list[PremiumEventResult]
-
-
-class PremiumResultsResponse(_PremiumResultsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/results."""
-    meta: PremiumResultsMeta
-
-
-class PremiumResultsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/results: limit, count, nextCursor (null on the final page; pages run in id order)."""
-    limit: int
-    count: int
-    nextCursor: str | None
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumOutrightsResponseRequired(TypedDict):
-    data: list[PremiumOutrightRow]
-
-
-class PremiumOutrightsResponse(_PremiumOutrightsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/outrights."""
-    meta: PremiumOutrightsMeta
-
-
-class PremiumOutrightsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/outrights: limit, count, nextCursor (null on the final page; pages run in id order), historyFrom."""
-    limit: int
-    count: int
-    nextCursor: str | None
-    historyFrom: str
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumOutrightResponseRequired(TypedDict):
-    data: PremiumOutright
-
-
-class PremiumOutrightResponse(_PremiumOutrightResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/outrights/{id}."""
-    meta: PremiumOutrightMeta
-
-
-class PremiumOutrightMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/outrights/{id}: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumRacingMeetingsResponseRequired(TypedDict):
-    data: list[PremiumMeeting]
-
-
-class PremiumRacingMeetingsResponse(_PremiumRacingMeetingsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/racing/meetings."""
-    meta: PremiumRacingMeetingsMeta
-
-
-class PremiumRacingMeetingsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/meetings: count."""
-    count: int
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumRacingMeetingResponseRequired(TypedDict):
-    data: PremiumMeeting
-
-
-class PremiumRacingMeetingResponse(_PremiumRacingMeetingResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/racing/meetings/{id}."""
-    meta: PremiumRacingMeetingMeta
-
-
-class PremiumRacingMeetingMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/meetings/{id}: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumNextRacesResponseRequired(TypedDict):
-    data: list[PremiumRace]
-
-
-class PremiumNextRacesResponse(_PremiumNextRacesResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/racing/races/next."""
-    meta: PremiumNextRacesMeta
-
-
-class PremiumNextRacesMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/races/next: count."""
-    count: int
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumRaceResponseRequired(TypedDict):
-    data: PremiumRace
-
-
-class PremiumRaceResponse(_PremiumRaceResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/racing/races/{id}."""
-    meta: PremiumRaceMeta
-
-
-class PremiumRaceMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/races/{id}: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumRaceResultResponseRequired(TypedDict):
-    data: PremiumRaceResult
-
-
-class PremiumRaceResultResponse(_PremiumRaceResultResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/racing/races/{id}/result."""
-    meta: PremiumRaceResultMeta
-
-
-class PremiumRaceResultMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/races/{id}/result: paging and filter details."""
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumRaceResultsResponseRequired(TypedDict):
-    data: list[PremiumRaceResult]
-
-
-class PremiumRaceResultsResponse(_PremiumRaceResultsResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/racing/results."""
-    meta: PremiumRaceResultsMeta
-
-
-class PremiumRaceResultsMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/results: limit, count, nextCursor (null on the final page; pages run in id order)."""
-    limit: int
-    count: int
-    nextCursor: str | None
-    media: str | None
-    ignoredParams: list[str]
-
-
-class _PremiumAntepostResponseRequired(TypedDict):
-    data: list[PremiumOutrightRow]
-
-
-class PremiumAntepostResponse(_PremiumAntepostResponseRequired, total=False):
-    """The answer of GET /v2/premium-odds/racing/antepost."""
-    meta: PremiumAntepostMeta
-
-
-class PremiumAntepostMeta(TypedDict, total=False):
-    """meta of GET /v2/premium-odds/racing/antepost: limit, count, nextCursor (null on the final page; pages run in id order), historyFrom."""
-    limit: int
-    count: int
-    nextCursor: str | None
-    historyFrom: str
     media: str | None
     ignoredParams: list[str]
 
