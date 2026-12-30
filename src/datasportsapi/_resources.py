@@ -232,6 +232,14 @@ class FixturesResource(_Resource):
         """
         return self._client._request("GET", f"/v2/fixtures/{_p(id)}/best-players", None, None)
 
+    def fantasy_points(self, id: int | str, *, scoring: str) -> t.FixturesFantasyPointsResponse:
+        """Fixture fantasy points.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/fantasy-points/
+        """
+        return self._client._request("GET", f"/v2/fixtures/{_p(id)}/fantasy-points", {"scoring": scoring}, None)
+
     def momentum(self, id: int | str) -> t.FixturesMomentumResponse:
         """Momentum.
 
@@ -768,6 +776,14 @@ class PlayersResource(_Resource):
         """
         return self._client._request("GET", f"/v2/players/{_p(id)}/statistics", {"league": league, "season": season, "type": type}, None)
 
+    def hit_rate(self, id: int | str, *, stat: str, line: float, last: int | None = None, side: Literal["all", "home", "away"] | None = None, league: int | None = None) -> t.PlayersHitRateResponse:
+        """Player hit rate.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/players/hit-rate/
+        """
+        return self._client._request("GET", f"/v2/players/{_p(id)}/hit-rate", {"stat": stat, "line": line, "last": last, "side": side, "league": league}, None)
+
     def shot_chart(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersShotChartResponse:
         """Season shot chart.
 
@@ -1015,6 +1031,14 @@ class LeaguesResource(_Resource):
         Docs: https://datasportsapi.com/docs/leagues/top-players/
         """
         return self._client._pages("GET", f"/v2/leagues/{_p(id)}/top-players", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, False, max_pages)
+
+    def fantasy_points(self, id: int | str, *, season: int, scoring: str, limit: int | None = None) -> t.LeaguesFantasyPointsResponse:
+        """League fantasy points.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/leagues/fantasy-points/
+        """
+        return self._client._request("GET", f"/v2/leagues/{_p(id)}/fantasy-points", {"season": season, "scoring": scoring, "limit": limit}, None)
 
     def top_performances(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None) -> t.LeaguesTopPerformancesResponse:
         """Top match performances.
@@ -1910,6 +1934,14 @@ class AsyncFixturesResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/best-players", None, None)
 
+    async def fantasy_points(self, id: int | str, *, scoring: str) -> t.FixturesFantasyPointsResponse:
+        """Fixture fantasy points.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/fixtures/fantasy-points/
+        """
+        return await self._client._request("GET", f"/v2/fixtures/{_p(id)}/fantasy-points", {"scoring": scoring}, None)
+
     async def momentum(self, id: int | str) -> t.FixturesMomentumResponse:
         """Momentum.
 
@@ -2450,6 +2482,14 @@ class AsyncPlayersResource(_Resource):
         """
         return await self._client._request("GET", f"/v2/players/{_p(id)}/statistics", {"league": league, "season": season, "type": type}, None)
 
+    async def hit_rate(self, id: int | str, *, stat: str, line: float, last: int | None = None, side: Literal["all", "home", "away"] | None = None, league: int | None = None) -> t.PlayersHitRateResponse:
+        """Player hit rate.
+
+        Plans: business, enterprise.
+        Docs: https://datasportsapi.com/docs/players/hit-rate/
+        """
+        return await self._client._request("GET", f"/v2/players/{_p(id)}/hit-rate", {"stat": stat, "line": line, "last": last, "side": side, "league": league}, None)
+
     async def shot_chart(self, id: int | str, *, league: int, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None) -> t.PlayersShotChartResponse:
         """Season shot chart.
 
@@ -2701,6 +2741,14 @@ class AsyncLeaguesResource(_Resource):
         Docs: https://datasportsapi.com/docs/leagues/top-players/
         """
         return self._client._pages("GET", f"/v2/leagues/{_p(id)}/top-players", {"season": season, "type": type, "category": category, "limit": limit, "page": page}, False, max_pages)
+
+    async def fantasy_points(self, id: int | str, *, season: int, scoring: str, limit: int | None = None) -> t.LeaguesFantasyPointsResponse:
+        """League fantasy points.
+
+        Plans: pro, business, enterprise.
+        Docs: https://datasportsapi.com/docs/leagues/fantasy-points/
+        """
+        return await self._client._request("GET", f"/v2/leagues/{_p(id)}/fantasy-points", {"season": season, "scoring": scoring, "limit": limit}, None)
 
     async def top_performances(self, id: int | str, *, season: int, type: Literal["overall", "home", "away", "regularSeason", "playoffs", "mainDraw", "top16", "qualification"] | None = None, category: str | None = None) -> t.LeaguesTopPerformancesResponse:
         """Top match performances.
