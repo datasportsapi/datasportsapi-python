@@ -83,6 +83,7 @@ class _FixtureRequired(TypedDict):
     awarded: bool | None
     unofficial: bool | None
     durations: Durations | None
+    unconfirmed: bool
     awayFirst: bool | None
     addedTime: dict[str, float] | None
     lineupsAvailable: bool | None
@@ -111,6 +112,7 @@ class FixtureSummary(TypedDict):
     status: StatusType
     homeScore: float | None
     awayScore: float | None
+    unconfirmed: bool
 
 
 class FixtureSummaryLeague(TypedDict):
@@ -282,6 +284,7 @@ class FixturePatch(TypedDict, total=False):
     lineupsAvailable: bool | None
     lineupsConfirmed: bool | None
     finalResultOnly: bool
+    unconfirmed: bool
     xgAvailable: bool | None
     playerStatisticsAvailable: bool | None
     playerHeatmapAvailable: bool | None
@@ -858,6 +861,7 @@ class FormFixture(TypedDict):
     scoreFor: int | None
     scoreAgainst: int | None
     result: FormResult | None
+    unconfirmed: bool
 
 
 class TeamFormFixtures(TypedDict):
@@ -1634,6 +1638,7 @@ class CupBlock(TypedDict):
     startTime: str | None
     matchCount: int | None
     fixtureIds: list[int]
+    unconfirmed: bool
     automaticProgression: bool
     venue: Venue | None
 
@@ -1681,6 +1686,7 @@ class SearchFixture(TypedDict):
     status: StatusType | None
     homeScore: float | None
     awayScore: float | None
+    unconfirmed: bool
 
 
 class TopPlayersCategory(TypedDict):
@@ -1891,6 +1897,7 @@ class _PlayerFixtureRequired(TypedDict):
     awarded: bool | None
     unofficial: bool | None
     durations: Durations | None
+    unconfirmed: bool
     awayFirst: bool | None
     addedTime: dict[str, float] | None
     lineupsAvailable: bool | None
@@ -3586,6 +3593,7 @@ class LiveWireEvent(TypedDict):
     home: LiveWireTeam | None
     away: LiveWireTeam | None
     correction: bool
+    unconfirmed: bool
 
 
 class LiveWireEventStatus(TypedDict):
